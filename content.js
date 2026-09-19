@@ -245,12 +245,40 @@ function renderResult(popover, data) {
              ? `<span class="coco-saved">${already}</span>`
              : `<button class="coco-btn ${primary === 'list' ? 'coco-btn--primary' : ''}" data-action="list">A mi lista</button>`}`}
     </div>
-    <a class="coco-link" target="_blank" rel="noreferrer">Ver completo</a>
+    ${hasDetails(response) ? `
+      <button class="coco-more" type="button" aria-expanded="false">Ver definición completa ▾</button>
+      <div class="coco-details" hidden>
+        <div class="coco-langs">
+          <button class="coco-lang-btn coco-lang-btn--active" type="button" data-view="target">Meta</button>
+          <button class="coco-lang-btn" type="button" data-view="native">Nativo</button>
+        </div>
+        <div class="coco-details-body">${renderDetails(response, 'target')}</div>
+      </div>` : ''}
+    <a class="coco-link" target="_blank" rel="noreferrer">Abrir en Coco ↗</a>
   `;
 
+  // "Ver definición completa": se despliega aquí mismo. El popover sigue mínimo por defecto
+  // (acordado con Paco); el detalle está a un clic sin salir de la página.
+  const more = body.querySelector('.coco-more');
+  if (more) {
+    const details = body.querySelector('.coco-details');
+    more.addEventListener('click', () => {
+      details.hidden = !details.hidden;
+      more.setAttribute('aria-expanded', String(!details.hidden));
+      more.textContent = details.hidden ? 'Ver definición completa ▾' : 'Ocultar definición ▴';
+    });
+    body.querySelectorAll('.coco-lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        body.querySelectorAll('.coco-lang-btn').forEach((b) => b.classList.toggle('coco-lang-btn--active', b === btn));
+        body.querySelector('.coco-details-body').innerHTML = renderDetails(response, btn.dataset.view);
+      });
+    });
+  }
+
+  // abre ESTA entrada en la webapp (antes llevaba a la lista, donde no está si no la agregaste)
   send('config').then(({webBase}) => {
     const link = body.querySelector('.coco-link');
-    if (link) link.href = `${webBase}/terminos-capturados`;
+    if (link) link.href = `${webBase}/terminos-capturados?id=${term.id}`;
   });
 
   body.querySelectorAll('[data-action]').forEach((button) => {
@@ -264,6 +292,52 @@ function renderResult(popover, data) {
         .catch((error) => renderError(popover, error.message));
     });
   });
+}
+
+// La definición completa, en versión simplificada de ResultView.jsx de la webapp. view: 'target'
+// (en el idioma que aprendes) | 'native'. Los ejemplos ya son pares oración/traducción: se pintan
+// igual en las dos vistas.
+function hasDetails(response) {
+  return Boolean(
+    (response.detected_case === 'target_language' && response.meaning) ||
+    (response.detected_case === 'native_language' && (response.translation_options || []).length) ||
+    (response.detected_case === 'other_language' && response.brief_meaning)
+  );
+}
+
+function renderDetails(response, view) {
+  if (response.detected_case === 'native_language') {
+    return `<ol class="coco-options">${(response.translation_options || []).map((op) => `
+      <li>
+        <div class="coco-option-phrase">${escapeHtml(op.target_phrase)}</div>
+        <div class="coco-muted">${escapeHtml(op.native_translation)}</div>
+        <div class="coco-note">${escapeHtml(view === 'native' ? op.usage_note_native_lang : op.usage_note_target_lang)}</div>
+      </li>`).join('')}</ol>`;
+  }
+  if (response.detected_case === 'other_language') {
+    return `<p>${escapeHtml(response.brief_meaning)}</p>`;
+  }
+
+  const meaning = response.meaning || {};
+  const target = meaning.target_language_version || {};
+  const native = meaning.native_language_version || {};
+  const v = view === 'native' ? native : target;
+  const fallback = view === 'native' ? target : native;
+  const pick = (field) => v[field] || fallback[field];
+  const examples = target.example_sentences || native.example_sentences || [];
+
+  return `
+    <p class="coco-meaning">${escapeHtml(pick('primary_meaning') || '')}</p>
+    ${pick('contextual_meaning') ? `
+      <div class="coco-label">En este contexto</div>
+      <p>${escapeHtml(pick('contextual_meaning'))}</p>
+      ${pick('relation_to_primary') ? `<p class="coco-muted">${escapeHtml(pick('relation_to_primary'))}</p>` : ''}` : ''}
+    ${examples.length ? `
+      <div class="coco-label">Ejemplos</div>
+      <ul class="coco-examples">${examples.map((ex) => `
+        <li><div>${escapeHtml(ex.sentence)}</div><div class="coco-muted">${escapeHtml(ex.translation)}</div></li>`).join('')}
+      </ul>` : ''}
+  `;
 }
 
 function renderSaved(body, action) {
@@ -336,4 +410,17 @@ const CSS = `
 .coco-reason { color: #9aa4b2; font-size: 12px; margin-top: 4px; }
 .coco-saved { color: #12b886; font-size: 13px; font-weight: 600; }
 .coco-link { display: inline-block; margin-top: 10px; color: #9aa4b2; font-size: 12px; }
+.coco-more { display: block; margin-top: 12px; background: none; border: 0; padding: 0; color: #5f9dff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.coco-details { margin-top: 8px; max-height: 45vh; overflow-y: auto; border-top: 1px solid #2b3140; padding-top: 8px; font-size: 13px; }
+.coco-details p { margin: 0 0 8px; }
+.coco-langs { display: inline-flex; gap: 2px; background: #12161d; border-radius: 999px; padding: 2px; margin-bottom: 8px; }
+.coco-lang-btn { background: none; border: 0; color: #9aa4b2; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.coco-lang-btn--active { background: #2b3140; color: #f2f4f7; }
+.coco-meaning { color: #f2f4f7; }
+.coco-label { color: #f59f00; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin: 10px 0 4px; }
+.coco-muted { color: #9aa4b2; }
+.coco-examples, .coco-options { margin: 0; padding-left: 18px; }
+.coco-examples li, .coco-options li { margin-bottom: 6px; }
+.coco-option-phrase { font-weight: 700; }
+.coco-note { color: #ced4da; font-size: 12px; margin-top: 2px; }
 `;
