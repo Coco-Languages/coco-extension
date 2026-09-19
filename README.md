@@ -1,13 +1,58 @@
-# Clima-React {Aprendiendo React}
-Aplicacion de pruebas para aprender React-JS :)
+# Coco Capture
 
-**Esto he aprendido hasta el momento:**
- - Crea Componentes
-	 - Funcional Components
-	 - Class Componentes
- - Utiliza Destructuring
- - PropTypes (aplica validaciones de los parametros que debe recibir el componente)
- - TemplateStrings (  `Hola ${$variable1} mundo` )
- - Utiliza Burbujeo de Funciones
- - Metodo GET sobre API OpenWeather
- 
+Extensión de Chrome (Manifest V3) para capturar vocabulario mientras lees en internet.
+
+Selecciona una palabra o frase en cualquier página → sale una burbuja "¿Qué es?" → el popover
+muestra el gloss del AI Dictionary y te deja **agregarla a tu lista**, **mandarla directo al mazo**
+o ignorarla cerrando.
+
+No reemplaza a la página `/ai-dictionary` de la webapp: la extensión es el atajo para capturar sin
+salir de lo que estás leyendo, y "Ver completo" te lleva a la webapp cuando quieres el detalle.
+
+## Instalar (unpacked)
+
+1. Chrome → `chrome://extensions` → activa **Developer mode**.
+2. **Load unpacked** → elige esta carpeta (`coco-extension/`).
+3. Clic en el icono de la extensión → entra con tu correo y contraseña de Coco.
+4. Para trabajar contra el backend local, abre "Servidores" y pon:
+   - API: `http://localhost:3001`
+   - Webapp: `http://localhost:3000`
+
+Tras editar cualquier archivo, pulsa el botón de recargar de la extensión en `chrome://extensions`
+y recarga la pestaña donde estés probando.
+
+## Cómo funciona
+
+- `content.js` — detecta la selección, extrae la oración de contexto y pinta la UI dentro de un
+  Shadow DOM (el CSS de la página no la toca).
+- `background.js` — todas las llamadas al API. Vive en el origen de la extensión, así que el CSP
+  de la página no puede bloquearlas. Guarda el JWT en `chrome.storage.local`.
+- `options.html` / `options.js` — login y configuración de servidores.
+
+## Endpoints que usa
+
+| Acción | Endpoint |
+|---|---|
+| Buscar | `POST /api/v1/ai_dictionary/search` (manda `context_url`) |
+| A mi lista | `PUT /api/v1/captured_terms/:id/add_to_list` |
+| Al mazo | `GET /api/v1/captured_terms/:id/flashcard_candidates` + `POST /api/v1/flashcards` |
+| Login | `POST /login` (el JWT vuelve en el header `authorization`) |
+| Idiomas | `GET /api/v1/my_languages` |
+
+`captured_terms.context_url` ya existía, así que la URL de origen no necesitó migración.
+
+El selector de idioma sí pidió backend: los endpoints V1 aceptan ahora `language_role_id`
+(concern `V1Role`), y hay un `GET /api/v1/my_languages`. Se hizo así para NO reusar
+`change_active_domain`, que cambia el rol activo de toda la cuenta y le movería el piso a la
+webapp abierta en otra pestaña. El selector solo aparece si estudias más de un idioma, y cambiarlo
+repite la búsqueda porque la respuesta depende del idioma meta.
+
+"Al mazo" elige la carta `definition` cuando existe (el frente nunca es la palabra meta) y cae a la
+primera candidata si no hay. Crear la carta marca la entrada como `learned`, igual que en la webapp.
+
+## Pendientes conocidos
+
+- El idioma elegido se recuerda en `chrome.storage.local` y es independiente del rol activo de la
+  webapp. Si te confunde tener dos "idiomas actuales", hay que unificarlo.
+- Sin deduplicación: capturar dos veces el mismo término crea dos entradas (ya pasa en la webapp).
+- Sin iconos propios todavía.
