@@ -16,7 +16,7 @@ async function config() {
 
 async function api(path, {method = 'GET', body} = {}) {
   const {apiBase, token} = await config();
-  if (!token) throw new Error('Sin sesión. Abre las opciones de la extensión y entra a tu cuenta.');
+  if (!token) throw new Error('Sin sesión. Haz clic en el ícono de Coco Capture y entra a tu cuenta.');
 
   const res = await fetch(apiBase + path, {
     method,
@@ -28,7 +28,7 @@ async function api(path, {method = 'GET', body} = {}) {
   });
 
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401) throw new Error('Tu sesión caducó. Vuelve a entrar desde las opciones.');
+  if (res.status === 401) throw new Error('Tu sesión caducó. Vuelve a entrar desde el ícono de Coco Capture.');
   if (!res.ok) throw new Error(data.error || `El servidor respondió ${res.status}.`);
   return data;
 }
@@ -111,7 +111,12 @@ async function login({email, password}) {
   return {email: user.email};
 }
 
-const HANDLERS = {search, addToList, toDeck, login, languages, setLanguage, config: () => config()};
+// Cerrar sesión solo borra el JWT: servidores e idioma elegido se quedan.
+function logout() {
+  return chrome.storage.local.remove('token').then(() => ({}));
+}
+
+const HANDLERS = {search, addToList, toDeck, login, logout, languages, setLanguage, config: () => config()};
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   const handler = HANDLERS[msg.type];

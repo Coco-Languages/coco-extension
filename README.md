@@ -27,7 +27,11 @@ y recarga la pestaña donde estés probando.
   Shadow DOM (el CSS de la página no la toca).
 - `background.js` — todas las llamadas al API. Vive en el origen de la extensión, así que el CSP
   de la página no puede bloquearlas. Guarda el JWT en `chrome.storage.local`.
-- `options.html` / `options.js` — login y configuración de servidores.
+- `render.js` — el resultado del AI Dictionary (gloss, chips, veredicto, definición desplegable,
+  botones) y su CSS. Compartido entre el popover de la página y el popup del ícono.
+- `popup.html` / `popup.js` — el ícono de la extensión: login si no hay sesión; si la hay, un
+  buscador (palabra + contexto, pestañas "¿Qué significa?" / "¿Cómo se dice?") para lo que no se
+  puede seleccionar en una página. También configuración de servidores y cerrar sesión.
 
 ## Endpoints que usa
 
