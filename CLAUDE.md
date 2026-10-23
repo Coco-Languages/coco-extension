@@ -2,14 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Shared rules (copied from `coco-hq/CLAUDE.md`; edit it there, then copy it to every repo)
+## Shared rules
 
-- Read `coco-hq/CLAUDE.md` and `coco-hq/NOW.md` first; `NOW.md` decides what to work on. Record decisions and next steps in coco-hq (small commits to `main`, pull first).
-- Be concise with Michael: short bullets, a recommendation instead of a survey. End each answer with a short "Siguientes pasos" list.
-- Estimate effort as Claude Code doing all the work; list separately what only Michael can do (accounts, payments, a real phone, his Mac).
-- Code changes go through PRs. Run the specs for what you changed before the PR; CI runs the full suite.
-- Keep the webapp and the Chrome extension in sync: an interface change in one goes in the other too, unless it doesn't make sense there (say why).
-- Deploys: Railway redeploys the API on every push to `main`; the webapp only ships via `./bin/deploy` from Michael's Mac. Ask before large refactors, schema or dependency changes, or deleting code.
+@../coco-hq/CLAUDE.md
+
+The shared rules (talking to Michael, Siguientes pasos, estimating, specs before PR, webapp/extension sync, deploys) live in `coco-hq/CLAUDE.md`, imported above; coco-hq sits next to this repo. If it didn't load, read `../coco-hq/CLAUDE.md` before anything else (in the cloud, add coco-hq to the session).
 
 ## What this is
 
