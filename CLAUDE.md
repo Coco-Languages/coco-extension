@@ -1,0 +1,34 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Shared rules
+
+@../coco-hq/CLAUDE.md
+
+The shared rules (talking to Michael, Siguientes pasos, estimating, specs before PR, webapp/extension sync, deploys) live in `coco-hq/CLAUDE.md`, imported above; coco-hq sits next to this repo. If it didn't load, read `../coco-hq/CLAUDE.md` before anything else (in the cloud, add coco-hq to the session).
+
+## What this is
+
+"Coco Capture": a Chrome extension (Manifest V3, plain JS, no dependencies, no build step). Select a word on any page → AI Dictionary popover → add it to your list or deck. It's the capture shortcut for the webapp's `/ai-dictionary`, not a replacement. `README.md` (Spanish) has the file-by-file design, the endpoints it calls, and known gaps; keep it up to date when those change.
+
+## Commands
+
+```bash
+# Load: chrome://extensions → Developer mode → Load unpacked → this folder
+# After editing: ↻ on the extension in chrome://extensions, then reload the tab
+# Syntax check (there are no tests; this is the "specs" step before a PR)
+for f in background.js content.js render.js popup.js; do node --check "$f"; done
+```
+
+For local testing, set "Servidores" to `http://localhost:3001` (API) and `http://localhost:3000` (webapp) **before** logging in. A new API host also needs adding to `host_permissions` in `manifest.json`.
+
+Clicking through the UI needs a real Chrome with the extension loaded, which Claude can't do in a cloud session: list it as a step for Michael.
+
+## Keeping it in sync with the webapp
+
+`render.js` is the plain-JS twin of the webapp's `src/Components/AiDictionary/ResultView` (and its pieces). It's shared by the page popover (`content.js`) and the toolbar popup (`popup.js`). When the result's content, order, labels or buttons change in one, change the other in the same task.
+
+## Releases
+
+Bump `version` in `manifest.json` for each Chrome Web Store upload. Michael owns the developer account, screenshots and submission.
