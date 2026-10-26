@@ -1,0 +1,290 @@
+{
+  "extName": {
+    "message": "Coco Capture"
+  },
+  "extDescription": {
+    "message": "Sélectionne un mot sur n'importe quelle page, vois ce qu'il veut dire et garde-le dans ta liste ou ton paquet Coco."
+  },
+  "level1Label": {
+    "message": "Essentiel"
+  },
+  "level1Range": {
+    "message": "1–100"
+  },
+  "level1Explain": {
+    "message": "Il fait partie des 100 mots les plus utilisés. À eux seuls, ils couvrent environ la moitié de n'importe quel texte."
+  },
+  "level2Label": {
+    "message": "Essentiel"
+  },
+  "level2Range": {
+    "message": "100–300"
+  },
+  "level2Explain": {
+    "message": "Il fait partie des 300 mots les plus utilisés : le squelette de la langue. Il apparaît dans presque chaque phrase."
+  },
+  "level3Label": {
+    "message": "Très courant"
+  },
+  "level3Range": {
+    "message": "300–600"
+  },
+  "level3Explain": {
+    "message": "Il fait partie des 600 mots les plus utilisés. Du vocabulaire de tous les jours."
+  },
+  "level4Label": {
+    "message": "Très courant"
+  },
+  "level4Range": {
+    "message": "600–1 000"
+  },
+  "level4Explain": {
+    "message": "Il fait partie des 1 000 mots les plus utilisés. Ces 1 000 couvrent ~76–88 % de ce que tu lis ou entends. Peu de mots valent autant."
+  },
+  "level5Label": {
+    "message": "Courant"
+  },
+  "level5Range": {
+    "message": "1 000–2 000"
+  },
+  "level5Explain": {
+    "message": "Il est entre le 1 000e et le 2 000e. Avec les 2 000 premiers, tu couvres ~84–93 % d'un texte : tu peux déjà deviner beaucoup par le contexte."
+  },
+  "level6Label": {
+    "message": "Intermédiaire"
+  },
+  "level6Range": {
+    "message": "2 000–3 500"
+  },
+  "level6Explain": {
+    "message": "Il est entre le 2 000e et le 3 500e. Avec 3 000 mots, tu couvres ~88–94 %. Chaque mot ici apporte moins, mais apporte encore."
+  },
+  "level7Label": {
+    "message": "Intermédiaire"
+  },
+  "level7Range": {
+    "message": "3 500–5 000"
+  },
+  "level7Explain": {
+    "message": "Il est entre le 3 500e et le 5 000e. Rendements décroissants : chaque mot apporte peu à lui seul."
+  },
+  "level8Label": {
+    "message": "Peu courant"
+  },
+  "level8Range": {
+    "message": "5 000–10 000"
+  },
+  "level8Explain": {
+    "message": "Il est entre le 5 000e et le 10 000e. Il apporte peu à ta compréhension générale : il vaut le coup s'il compte pour toi, pas pour sa fréquence."
+  },
+  "level9Label": {
+    "message": "Rare"
+  },
+  "level9Range": {
+    "message": "10 000–20 000"
+  },
+  "level9Explain": {
+    "message": "Il est entre le 10 000e et le 20 000e. Du vocabulaire de lecteur avancé ou d'un domaine précis."
+  },
+  "level10Label": {
+    "message": "Niche"
+  },
+  "level10Range": {
+    "message": "plus de 20 000"
+  },
+  "level10Explain": {
+    "message": "Au-delà du 20 000e mot : niche, technique ou très régional. Apprends-le seulement s'il te sert."
+  },
+  "levelTip": {
+    "message": "Niveau $level$ sur 10 en fréquence",
+    "placeholders": {
+      "level": {
+        "content": "$1"
+      }
+    }
+  },
+  "registerColloquial": {
+    "message": "Familier"
+  },
+  "registerSlang": {
+    "message": "Argot"
+  },
+  "registerVulgar": {
+    "message": "⚠ Vulgaire"
+  },
+  "registerOffensive": {
+    "message": "⚠ Offensant"
+  },
+  "registerFormal": {
+    "message": "Soutenu"
+  },
+  "registerLiterary": {
+    "message": "Littéraire"
+  },
+  "registerTechnical": {
+    "message": "Technique"
+  },
+  "verdictDeckNow": {
+    "message": "Ça vaut le coup maintenant"
+  },
+  "verdictLater": {
+    "message": "Plutôt pour plus tard"
+  },
+  "verdictNoCard": {
+    "message": "Pas besoin de carte"
+  },
+  "kindGap": {
+    "message": "Trou dans ta carte"
+  },
+  "kindNextLevel": {
+    "message": "Niveau suivant (+1)"
+  },
+  "noBandUnrecognizable": {
+    "message": "Non reconnu · vérifie l'orthographe"
+  },
+  "noBandOtherLanguage": {
+    "message": "Autre langue"
+  },
+  "noBandProperNoun": {
+    "message": "Nom propre"
+  },
+  "analyzing": {
+    "message": "On analyse $unit$",
+    "placeholders": {
+      "unit": {
+        "content": "$1"
+      }
+    }
+  },
+  "alreadyInDeck": {
+    "message": "Déjà dans ton paquet"
+  },
+  "alreadyOnList": {
+    "message": "Déjà dans ta liste"
+  },
+  "toDeck": {
+    "message": "Au paquet"
+  },
+  "toList": {
+    "message": "À ma liste"
+  },
+  "showDefinition": {
+    "message": "Voir la définition complète ▾"
+  },
+  "hideDefinition": {
+    "message": "Masquer la définition ▴"
+  },
+  "viewTarget": {
+    "message": "Cible"
+  },
+  "viewNative": {
+    "message": "Natif"
+  },
+  "openInCoco": {
+    "message": "Ouvrir dans Coco ↗"
+  },
+  "saving": {
+    "message": "Enregistrement…"
+  },
+  "savedToList": {
+    "message": "Enregistré dans ta liste"
+  },
+  "savedToDeck": {
+    "message": "Carte créée dans ton paquet"
+  },
+  "inContext": {
+    "message": "Dans ce contexte"
+  },
+  "examples": {
+    "message": "Exemples"
+  },
+  "genericError": {
+    "message": "Quelque chose a échoué."
+  },
+  "bubble": {
+    "message": "C'est quoi ?"
+  },
+  "captureLanguage": {
+    "message": "Langue dans laquelle tu captures"
+  },
+  "close": {
+    "message": "Fermer"
+  },
+  "searching": {
+    "message": "Recherche…"
+  },
+  "tabMeaning": {
+    "message": "Ça veut dire quoi ?"
+  },
+  "tabExpression": {
+    "message": "Comment on dit ?"
+  },
+  "meaningWord": {
+    "message": "Mot ou expression (dans la langue que tu apprends)"
+  },
+  "meaningContext": {
+    "message": "Contexte : où tu l'as vu ou entendu (très recommandé)"
+  },
+  "expressionWord": {
+    "message": "Ce que tu veux dire (dans ta langue)"
+  },
+  "expressionContext": {
+    "message": "Contexte : où ou pourquoi veux-tu le dire ?"
+  },
+  "email": {
+    "message": "E-mail"
+  },
+  "password": {
+    "message": "Mot de passe"
+  },
+  "login": {
+    "message": "Se connecter"
+  },
+  "loggingIn": {
+    "message": "Connexion…"
+  },
+  "search": {
+    "message": "Chercher"
+  },
+  "logout": {
+    "message": "Se déconnecter"
+  },
+  "servers": {
+    "message": "Serveurs"
+  },
+  "saveServers": {
+    "message": "Enregistrer les serveurs"
+  },
+  "serversSaved": {
+    "message": "Serveurs enregistrés."
+  },
+  "noSession": {
+    "message": "Pas de session. Clique sur l'icône de Coco Capture et connecte-toi."
+  },
+  "sessionExpired": {
+    "message": "Ta session a expiré. Reconnecte-toi depuis l'icône de Coco Capture."
+  },
+  "serverStatus": {
+    "message": "Le serveur a répondu $status$.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "noCardMaterial": {
+    "message": "Cette entrée ne donne pas de quoi faire une carte."
+  },
+  "badLogin": {
+    "message": "E-mail ou mot de passe incorrect."
+  },
+  "otherSense": {
+    "message": "Ce n'est pas ce sens ?"
+  },
+  "searchingOtherSense": {
+    "message": "Recherche d'un autre sens…"
+  },
+  "otherExamples": {
+    "message": "Autres exemples réels"
+  }
+}

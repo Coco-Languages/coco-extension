@@ -29,6 +29,8 @@ Clicking through the UI needs a real Chrome with the extension loaded, which Cla
 
 `render.js` is the plain-JS twin of the webapp's `src/Components/AiDictionary/ResultView` (and its pieces). It's shared by the page popover (`content.js`) and the toolbar popup (`popup.js`). When the result's content, order, labels or buttons change in one, change the other in the same task.
 
+UI text lives in `_locales/{en,es,fr}/messages.json` (read with `t()` from `render.js`, `data-i18n` in `popup.html`); its twin is `coco/config/locales/{en,es,fr}.yml`. A new string goes in both locales.
+
 ## Releases
 
 Bump `version` in `manifest.json` for each Chrome Web Store upload. Michael owns the developer account, screenshots and submission.

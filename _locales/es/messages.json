@@ -1,0 +1,290 @@
+{
+  "extName": {
+    "message": "Coco Capture"
+  },
+  "extDescription": {
+    "message": "Selecciona una palabra en cualquier página, mira qué significa y guárdala en tu lista o en tu mazo de Coco."
+  },
+  "level1Label": {
+    "message": "Esencial"
+  },
+  "level1Range": {
+    "message": "1–100"
+  },
+  "level1Explain": {
+    "message": "Está entre las 100 palabras más usadas. Solas cubren cerca de la mitad de cualquier texto."
+  },
+  "level2Label": {
+    "message": "Esencial"
+  },
+  "level2Range": {
+    "message": "100–300"
+  },
+  "level2Explain": {
+    "message": "Está entre las 300 palabras más usadas: el esqueleto del idioma. Aparece en casi cada oración."
+  },
+  "level3Label": {
+    "message": "Muy común"
+  },
+  "level3Range": {
+    "message": "300–600"
+  },
+  "level3Explain": {
+    "message": "Está entre las 600 palabras más usadas. Vocabulario de todos los días."
+  },
+  "level4Label": {
+    "message": "Muy común"
+  },
+  "level4Range": {
+    "message": "600–1.000"
+  },
+  "level4Explain": {
+    "message": "Está entre las 1.000 palabras más usadas. Esas 1.000 cubren ~76–88% de lo que lees u oyes. Pocas palabras valen tanto."
+  },
+  "level5Label": {
+    "message": "Común"
+  },
+  "level5Range": {
+    "message": "1.000–2.000"
+  },
+  "level5Explain": {
+    "message": "Está entre la 1.000 y la 2.000. Con las primeras 2.000 cubres ~84–93% de un texto: ya puedes adivinar mucho por contexto."
+  },
+  "level6Label": {
+    "message": "Intermedia"
+  },
+  "level6Range": {
+    "message": "2.000–3.500"
+  },
+  "level6Explain": {
+    "message": "Está entre la 2.000 y la 3.500. Con 3.000 palabras cubres ~88–94%. Cada palabra aquí suma menos, pero sigue sumando."
+  },
+  "level7Label": {
+    "message": "Intermedia"
+  },
+  "level7Range": {
+    "message": "3.500–5.000"
+  },
+  "level7Explain": {
+    "message": "Está entre la 3.500 y la 5.000. Zona de rendimiento decreciente: cada palabra aporta poco por sí sola."
+  },
+  "level8Label": {
+    "message": "Poco común"
+  },
+  "level8Range": {
+    "message": "5.000–10.000"
+  },
+  "level8Explain": {
+    "message": "Está entre la 5.000 y la 10.000. Aporta poco a tu comprensión general: vale si te importa a ti, no por frecuencia."
+  },
+  "level9Label": {
+    "message": "Rara"
+  },
+  "level9Range": {
+    "message": "10.000–20.000"
+  },
+  "level9Explain": {
+    "message": "Está entre la 10.000 y la 20.000. Vocabulario de lector avanzado o de un tema específico."
+  },
+  "level10Label": {
+    "message": "Nicho"
+  },
+  "level10Range": {
+    "message": "más de 20.000"
+  },
+  "level10Explain": {
+    "message": "Más allá de la palabra 20.000: nicho, técnica o muy regional. Apréndela solo si te sirve a ti."
+  },
+  "levelTip": {
+    "message": "Nivel $level$ de 10 en frecuencia",
+    "placeholders": {
+      "level": {
+        "content": "$1"
+      }
+    }
+  },
+  "registerColloquial": {
+    "message": "Coloquial"
+  },
+  "registerSlang": {
+    "message": "Jerga"
+  },
+  "registerVulgar": {
+    "message": "⚠ Vulgar"
+  },
+  "registerOffensive": {
+    "message": "⚠ Ofensivo"
+  },
+  "registerFormal": {
+    "message": "Formal"
+  },
+  "registerLiterary": {
+    "message": "Literario"
+  },
+  "registerTechnical": {
+    "message": "Técnico"
+  },
+  "verdictDeckNow": {
+    "message": "Vale la pena ahora"
+  },
+  "verdictLater": {
+    "message": "Mejor para después"
+  },
+  "verdictNoCard": {
+    "message": "No necesita carta"
+  },
+  "kindGap": {
+    "message": "Hueco en tu mapa"
+  },
+  "kindNextLevel": {
+    "message": "Siguiente nivel (+1)"
+  },
+  "noBandUnrecognizable": {
+    "message": "No reconocida · revisa la ortografía"
+  },
+  "noBandOtherLanguage": {
+    "message": "Otro idioma"
+  },
+  "noBandProperNoun": {
+    "message": "Nombre propio"
+  },
+  "analyzing": {
+    "message": "Se analiza $unit$",
+    "placeholders": {
+      "unit": {
+        "content": "$1"
+      }
+    }
+  },
+  "alreadyInDeck": {
+    "message": "Ya está en tu mazo"
+  },
+  "alreadyOnList": {
+    "message": "Ya está en tu lista"
+  },
+  "toDeck": {
+    "message": "Al mazo"
+  },
+  "toList": {
+    "message": "A mi lista"
+  },
+  "showDefinition": {
+    "message": "Ver definición completa ▾"
+  },
+  "hideDefinition": {
+    "message": "Ocultar definición ▴"
+  },
+  "viewTarget": {
+    "message": "Meta"
+  },
+  "viewNative": {
+    "message": "Nativo"
+  },
+  "openInCoco": {
+    "message": "Abrir en Coco ↗"
+  },
+  "saving": {
+    "message": "Guardando…"
+  },
+  "savedToList": {
+    "message": "Guardado en tu lista"
+  },
+  "savedToDeck": {
+    "message": "Carta creada en tu mazo"
+  },
+  "inContext": {
+    "message": "En este contexto"
+  },
+  "examples": {
+    "message": "Ejemplos"
+  },
+  "genericError": {
+    "message": "Algo falló."
+  },
+  "bubble": {
+    "message": "¿Qué es?"
+  },
+  "captureLanguage": {
+    "message": "Idioma en el que capturas"
+  },
+  "close": {
+    "message": "Cerrar"
+  },
+  "searching": {
+    "message": "Buscando…"
+  },
+  "tabMeaning": {
+    "message": "¿Qué significa?"
+  },
+  "tabExpression": {
+    "message": "¿Cómo se dice?"
+  },
+  "meaningWord": {
+    "message": "Palabra o frase (en el idioma que aprendes)"
+  },
+  "meaningContext": {
+    "message": "Contexto: dónde la viste u oíste (muy recomendado)"
+  },
+  "expressionWord": {
+    "message": "Lo que quieres decir (en tu idioma)"
+  },
+  "expressionContext": {
+    "message": "Contexto: ¿dónde o para qué lo quieres decir?"
+  },
+  "email": {
+    "message": "Correo"
+  },
+  "password": {
+    "message": "Contraseña"
+  },
+  "login": {
+    "message": "Entrar"
+  },
+  "loggingIn": {
+    "message": "Entrando…"
+  },
+  "search": {
+    "message": "Buscar"
+  },
+  "logout": {
+    "message": "Cerrar sesión"
+  },
+  "servers": {
+    "message": "Servidores"
+  },
+  "saveServers": {
+    "message": "Guardar servidores"
+  },
+  "serversSaved": {
+    "message": "Servidores guardados."
+  },
+  "noSession": {
+    "message": "Sin sesión. Haz clic en el ícono de Coco Capture y entra a tu cuenta."
+  },
+  "sessionExpired": {
+    "message": "Tu sesión caducó. Vuelve a entrar desde el ícono de Coco Capture."
+  },
+  "serverStatus": {
+    "message": "El servidor respondió $status$.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "noCardMaterial": {
+    "message": "Esta entrada no da material para una carta."
+  },
+  "badLogin": {
+    "message": "Usuario o contraseña incorrectos."
+  },
+  "otherSense": {
+    "message": "¿No es este sentido?"
+  },
+  "searchingOtherSense": {
+    "message": "Buscando otro sentido…"
+  },
+  "otherExamples": {
+    "message": "Otros ejemplos reales"
+  }
+}
