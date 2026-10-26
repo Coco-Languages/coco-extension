@@ -38,6 +38,7 @@ y recarga la pestaña donde estés probando.
 |---|---|
 | Buscar | `POST /api/v1/ai_dictionary/search` (manda `context_url`) |
 | A mi lista | `PUT /api/v1/captured_terms/:id/add_to_list` |
+| ¿No es este sentido? | `POST /api/v1/captured_terms/:id/other_sense` (solo la app nueva, `Coco-Languages/coco`) |
 | Al mazo | `GET /api/v1/captured_terms/:id/flashcard_candidates` + `POST /api/v1/flashcards` |
 | Login | `POST /login` (el JWT vuelve en el header `authorization`) |
 | Idiomas | `GET /api/v1/my_languages` |

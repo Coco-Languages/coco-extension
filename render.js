@@ -69,6 +69,10 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
   const term = data.captured_term || {};
   const response = data.response || {};
   const gloss = response.short_gloss || {};
+  // La acepción del diccionario de Coco (null en servidores viejos). Espejo de
+  // app/views/dictionary/_sense.html.erb en Coco-Languages/coco.
+  const sense = data.sense || null;
+  const examples = (sense && sense.examples) || [];
 
   // Si el modelo analizó otra unidad (clic en "onda" dentro de "qué onda"), se dice aquí:
   // lo que se va a guardar es la locución, no lo que se seleccionó.
@@ -121,6 +125,7 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
     </div>
     ${levelChip || verdictChip || noBandChip ? `<div class="coco-chips">${levelChip}${noBandChip}${verdictChip}</div>` : ''}
     ${reason}
+    ${sense && sense.rejectable ? '<button class="coco-other-sense" type="button">¿No es este sentido?</button>' : ''}
     <div class="coco-actions">
       ${!capturable ? '' : term.state === 'learned'
         ? `<div class="coco-saved">${already}</div>`
@@ -129,7 +134,7 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
              ? `<span class="coco-saved">${already}</span>`
              : `<button class="coco-btn ${primary === 'list' ? 'coco-btn--primary' : ''}" data-action="list">A mi lista</button>`}`}
     </div>
-    ${hasDetails(response) ? `
+    ${hasDetails(response) || examples.length ? `
       <button class="coco-more" type="button" aria-expanded="false">Ver definición completa ▾</button>
       <div class="coco-details" hidden>
         <div class="coco-langs">
@@ -137,6 +142,7 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
           <button class="coco-lang-btn" type="button" data-view="native">Nativo</button>
         </div>
         <div class="coco-details-body">${renderDetails(response, 'target')}</div>
+        ${renderExamples(examples)}
       </div>` : ''}
     <a class="coco-link" target="_blank" rel="noreferrer">Abrir en Coco ↗</a>
   `;
@@ -164,6 +170,19 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
     const link = body.querySelector('.coco-link');
     if (link) link.href = `${webBase}/terminos/${term.id}`;
   });
+
+  // "¿No es este sentido?": se reusó una acepción guardada que no corresponde. Se busca de nuevo con
+  // la llamada completa (acepción nueva) y se repinta aquí mismo.
+  const otherSense = body.querySelector('.coco-other-sense');
+  if (otherSense) {
+    otherSense.addEventListener('click', () => {
+      otherSense.disabled = true;
+      otherSense.textContent = 'Buscando otro sentido…';
+      send('otherSense', {termId: term.id})
+        .then((fresh) => renderResultInto(body, fresh, {searchedWord, onSaved, onError}))
+        .catch((error) => onError && onError(error.message));
+    });
+  }
 
   body.querySelectorAll('[data-action]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -228,6 +247,24 @@ function renderDetails(response, view) {
   `;
 }
 
+// Otras oraciones reales donde se buscó esta misma acepción (las tuyas y las de páginas públicas).
+function renderExamples(examples) {
+  if (!examples.length) return '';
+  // solo http(s): un javascript: en un href es XSS (el servidor ya solo guarda orígenes http(s))
+  const host = (url) => {
+    try {
+      const parsed = new URL(url);
+      return ['http:', 'https:'].includes(parsed.protocol) ? parsed.hostname.replace(/^www\./, '') : '';
+    } catch (_) { return ''; }
+  };
+  return `
+    <div class="coco-label">Otros ejemplos reales</div>
+    <ul class="coco-sense-examples">
+      ${examples.map((e) => `<li>“${escapeHtml(e.sentence)}”${e.context_url && host(e.context_url)
+        ? ` <a class="coco-sense-source" href="${escapeHtml(e.context_url)}" target="_blank" rel="noreferrer">${escapeHtml(host(e.context_url))}</a>` : ''}</li>`).join('')}
+    </ul>`;
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -290,6 +327,10 @@ const CSS = `
 .coco-reason { color: #9aa4b2; font-size: 12px; margin-top: 4px; }
 .coco-saved { color: #12b886; font-size: 13px; font-weight: 600; }
 .coco-link { display: inline-block; margin-top: 10px; color: #9aa4b2; font-size: 12px; }
+.coco-other-sense { display: block; margin-top: 8px; background: none; border: 0; padding: 0; color: #898d92; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.coco-sense-examples { margin: 4px 0 0; padding-left: 18px; }
+.coco-sense-examples li { margin-bottom: 4px; font-style: italic; }
+.coco-sense-source { margin-left: 4px; color: #898d92; font-size: 11px; font-style: normal; }
 .coco-more { display: block; margin-top: 12px; background: none; border: 0; padding: 0; color: #5f9dff; font-size: 13px; font-weight: 600; cursor: pointer; }
 .coco-details { margin-top: 8px; max-height: 45vh; overflow-y: auto; border-top: 1px solid #2b3140; padding-top: 8px; font-size: 13px; }
 .coco-details p { margin: 0 0 8px; }
