@@ -151,7 +151,7 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
   // abre ESTA entrada en la webapp (antes llevaba a la lista, donde no está si no la agregaste)
   send('config').then(({webBase}) => {
     const link = body.querySelector('.coco-link');
-    if (link) link.href = `${webBase}/terminos-capturados?id=${term.id}`;
+    if (link) link.href = `${webBase}/terminos/${term.id}`;
   });
 
   body.querySelectorAll('[data-action]').forEach((button) => {

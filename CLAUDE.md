@@ -21,7 +21,7 @@ The shared rules (talking to Michael, Siguientes pasos, estimating, specs before
 for f in background.js content.js render.js popup.js; do node --check "$f"; done
 ```
 
-For local testing, set "Servidores" to `http://localhost:3001` (API) and `http://localhost:3000` (webapp) **before** logging in. A new API host also needs adding to `host_permissions` in `manifest.json`.
+The backend is the `coco` app (Rails 8), which serves the API and the web from one host. For local testing, set both "Servidores" fields to `http://localhost:3000` **before** logging in. A new API host also needs adding to `host_permissions` in `manifest.json`.
 
 Clicking through the UI needs a real Chrome with the extension loaded, which Claude can't do in a cloud session: list it as a step for Michael.
 
