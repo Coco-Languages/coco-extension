@@ -40,6 +40,17 @@ const VERDICT_LABEL = {
   no_card: 'No necesita carta',
 };
 
+// "Al mazo ya" tiene dos casos y la etiqueta dice cuál (el backend lo manda en `kind`).
+// Espejo de verdictLabel en levels.js de la webapp.
+const DECK_NOW_KIND_LABEL = {
+  gap: 'Hueco en tu mapa',
+  next_level: 'Siguiente nivel (+1)',
+};
+
+function verdictLabel(rec) {
+  return (rec.verdict === 'deck_now' && DECK_NOW_KIND_LABEL[rec.kind]) || VERDICT_LABEL[rec.verdict];
+}
+
 function send(type, payload) {
   return new Promise((resolve, reject) => {
     chrome.runtime.sendMessage({type, payload}, (res) => {
@@ -73,7 +84,7 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
     ? `<span class="coco-chip coco-chip--level ${rec.verdict ? '' : `coco-chip--band-${bandTier(term.frequency_level)}`}" tabindex="0" data-tip="${escapeHtml(`Nivel ${term.frequency_level} de 10 en frecuencia\n${level[2]}`)}">${level[0]} · ${level[1]}<span class="coco-tip-icon">ⓘ</span></span>`
     : '';
   const verdictChip = rec.verdict
-    ? `<span class="coco-chip coco-chip--${rec.verdict}" title="${escapeHtml(rec.reason || '')}">${VERDICT_LABEL[rec.verdict]}</span>`
+    ? `<span class="coco-chip coco-chip--${rec.verdict}" title="${escapeHtml(rec.reason || '')}">${verdictLabel(rec)}</span>`
     : '';
   const reason = rec.reason ? `<div class="coco-reason">${escapeHtml(rec.reason)}</div>` : '';
   // el botón que el veredicto recomienda va resaltado; el otro queda disponible
