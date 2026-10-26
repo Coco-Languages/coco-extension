@@ -239,7 +239,13 @@ function renderDetails(response, view) {
 // Otras oraciones reales donde se buscó esta misma acepción (las tuyas y las de páginas públicas).
 function renderExamples(examples) {
   if (!examples.length) return '';
-  const host = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
+  // solo http(s): un javascript: en un href es XSS (el servidor ya solo guarda orígenes http(s))
+  const host = (url) => {
+    try {
+      const parsed = new URL(url);
+      return ['http:', 'https:'].includes(parsed.protocol) ? parsed.hostname.replace(/^www\./, '') : '';
+    } catch (_) { return ''; }
+  };
   return `
     <div class="coco-label">Otros ejemplos reales</div>
     <ul class="coco-sense-examples">
