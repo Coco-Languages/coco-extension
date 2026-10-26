@@ -5,8 +5,9 @@
 // la página. El service worker vive en el origen de la extensión y no tiene ese problema.
 
 const DEFAULTS = {
-  apiBase: 'https://cocomio-languages-production.up.railway.app',
-  webBase: 'https://coco-nine-black.vercel.app',
+  // la app nueva (repo `coco`) sirve el API y la web desde el mismo dominio
+  apiBase: 'https://coco-production-d79a.up.railway.app',
+  webBase: 'https://coco-production-d79a.up.railway.app',
 };
 
 async function config() {

@@ -5,8 +5,10 @@
   "description": "Selecciona una palabra en cualquier página, mira qué significa y guárdala en tu lista o en tu mazo de Coco.",
   "permissions": ["storage"],
   "host_permissions": [
-    "http://localhost:3001/*",
-    "https://cocomio-languages-production.up.railway.app/*"
+    "http://localhost:3000/*",
+    "https://coco-production-d79a.up.railway.app/*",
+    "https://mycoco.us/*",
+    "https://*.mycoco.us/*"
   ],
   "background": {
     "service_worker": "background.js"
