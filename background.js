@@ -16,20 +16,22 @@ async function config() {
 
 async function api(path, {method = 'GET', body} = {}) {
   const {apiBase, token} = await config();
-  if (!token) throw new Error('Sin sesión. Haz clic en el ícono de Coco Capture y entra a tu cuenta.');
+  if (!token) throw new Error(chrome.i18n.getMessage('noSession'));
 
   const res = await fetch(apiBase + path, {
     method,
     headers: {
       'Content-Type': 'application/json',
       Authorization: token,
+      // el porqué del veredicto y los errores llegan en el idioma de la extensión
+      'Accept-Language': chrome.i18n.getUILanguage(),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
 
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401) throw new Error('Tu sesión caducó. Vuelve a entrar desde el ícono de Coco Capture.');
-  if (!res.ok) throw new Error(data.error || `El servidor respondió ${res.status}.`);
+  if (res.status === 401) throw new Error(chrome.i18n.getMessage('sessionExpired'));
+  if (!res.ok) throw new Error(data.error || chrome.i18n.getMessage('serverStatus', String(res.status)));
   return data;
 }
 
@@ -78,7 +80,7 @@ async function toDeck({termId}) {
   const query = id ? `?language_role_id=${id}` : '';
   const {candidates} = await api(`/api/v1/captured_terms/${termId}/flashcard_candidates${query}`);
   const card = (candidates || []).find((c) => c.card_type === 'definition') || (candidates || [])[0];
-  if (!card) throw new Error('Esta entrada no da material para una carta.');
+  if (!card) throw new Error(chrome.i18n.getMessage('noCardMaterial'));
 
   const created = await api('/api/v1/flashcards', {
     method: 'POST',
@@ -104,7 +106,7 @@ async function login({email, password}) {
 
   // El JWT viene en el header `authorization`, no en el cuerpo (mismo contrato que la webapp).
   const token = res.headers.get('authorization');
-  if (!res.ok || !token) throw new Error('Usuario o contraseña incorrectos.');
+  if (!res.ok || !token) throw new Error(chrome.i18n.getMessage('badLogin'));
 
   const user = await res.json().catch(() => ({}));
   await chrome.storage.local.set({token});

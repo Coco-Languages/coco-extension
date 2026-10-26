@@ -25,6 +25,9 @@ y recarga la pestaña donde estés probando.
 
 - `content.js` — detecta la selección, extrae la oración de contexto y pinta la UI dentro de un
   Shadow DOM (el CSS de la página no la toca).
+- `_locales/{en,es}/messages.json` — todos los textos (`chrome.i18n`, vía `t()` en `render.js`).
+  Salen en el idioma de Chrome; si no es inglés ni español, en inglés. El API recibe ese idioma en
+  `Accept-Language`, así que el porqué del veredicto llega en el mismo idioma (en la app nueva).
 - `background.js` — todas las llamadas al API. Vive en el origen de la extensión, así que el CSP
   de la página no puede bloquearlas. Guarda el JWT en `chrome.storage.local`.
 - `render.js` — el resultado del AI Dictionary (gloss, chips, veredicto, definición desplegable,

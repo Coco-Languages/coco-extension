@@ -2,21 +2,20 @@
 // y el buscador del ícono (popup.js). Un solo lugar para el HTML, los chips y el CSS.
 // En el content script corre en el mundo aislado de la extensión: estas globales no tocan la página.
 
-// Espejo de las bandas del prompt (app/services/ai_dictionary.rb, punto 9) y de levels.js en la
-// webapp: [etiqueta, rango, tooltip]. La etiqueta es de frecuencia, no de importancia. El tooltip traduce la banda a "¿por qué me importa?" (curva de
-// rendimiento decreciente: las primeras bandas valen muchísimo, las últimas casi nada).
-const LEVELS = {
-  1: ['Esencial', '1–100', 'Está entre las 100 palabras más usadas. Solas cubren cerca de la mitad de cualquier texto.'],
-  2: ['Esencial', '100–300', 'Está entre las 300 palabras más usadas: el esqueleto del idioma. Aparece en casi cada oración.'],
-  3: ['Muy común', '300–600', 'Está entre las 600 palabras más usadas. Vocabulario de todos los días.'],
-  4: ['Muy común', '600–1.000', 'Está entre las 1.000 palabras más usadas. Esas 1.000 cubren ~76–88% de lo que lees u oyes. Pocas palabras valen tanto.'],
-  5: ['Común', '1.000–2.000', 'Está entre la 1.000 y la 2.000. Con las primeras 2.000 cubres ~84–93% de un texto: ya puedes adivinar mucho por contexto.'],
-  6: ['Intermedia', '2.000–3.500', 'Está entre la 2.000 y la 3.500. Con 3.000 palabras cubres ~88–94%. Cada palabra aquí suma menos, pero sigue sumando.'],
-  7: ['Intermedia', '3.500–5.000', 'Está entre la 3.500 y la 5.000. Zona de rendimiento decreciente: cada palabra aporta poco por sí sola.'],
-  8: ['Poco común', '5.000–10.000', 'Está entre la 5.000 y la 10.000. Aporta poco a tu comprensión general: vale si te importa a ti, no por frecuencia.'],
-  9: ['Rara', '10.000–20.000', 'Está entre la 10.000 y la 20.000. Vocabulario de lector avanzado o de un tema específico.'],
-  10: ['Nicho', 'más de 20.000', 'Más allá de la palabra 20.000: nicho, técnica o muy regional. Apréndela solo si te sirve a ti.'],
-};
+// Los textos viven en _locales/{es,en}/messages.json (chrome.i18n: sale en el idioma de Chrome,
+// inglés si no es ni español ni inglés). Espejo de config/locales/*.yml en la app (coco).
+function t(key, substitutions) {
+  return chrome.i18n.getMessage(key, substitutions) || key;
+}
+
+// Espejo de las bandas del prompt (app/services/ai_dictionary.rb, punto 9) y de DictionaryHelper
+// en la app: [etiqueta, rango, tooltip]. La etiqueta es de frecuencia, no de importancia. El tooltip
+// traduce la banda a "¿por qué me importa?" (curva de rendimiento decreciente: las primeras bandas
+// valen muchísimo, las últimas casi nada).
+function levelInfo(level) {
+  if (!(level >= 1 && level <= 10)) return null;
+  return [t(`level${level}Label`), t(`level${level}Range`), t(`level${level}Explain`)];
+}
 
 // Semáforo de respaldo por frecuencia absoluta: solo sin veredicto (usuario sin nivel). Mismo
 // criterio que bandTier en levels.js de la webapp.
@@ -29,22 +28,25 @@ function bandTier(level) {
 
 // Etiquetas de uso (punto 12 del prompt), espejo de UsageTags.jsx de la webapp. Vulgar y ofensivo
 // van en rojo: son advertencias antes de usar el término.
-const REGISTER_LABEL = {
-  colloquial: 'Coloquial', slang: 'Jerga', vulgar: '⚠ Vulgar', offensive: '⚠ Ofensivo',
-  formal: 'Formal', literary: 'Literario', technical: 'Técnico',
+const REGISTER_KEY = {
+  colloquial: 'registerColloquial', slang: 'registerSlang', vulgar: 'registerVulgar', offensive: 'registerOffensive',
+  formal: 'registerFormal', literary: 'registerLiterary', technical: 'registerTechnical',
 };
 
-const VERDICT_LABEL = {
-  deck_now: 'Vale la pena ahora',
-  later: 'Mejor para después',
-  no_card: 'No necesita carta',
-};
+const VERDICT_KEY = {deck_now: 'verdictDeckNow', later: 'verdictLater', no_card: 'verdictNoCard'};
+// "Al mazo ya" tiene dos casos y la etiqueta dice cuál (espejo de DictionaryHelper#verdict_label).
+const DECK_NOW_KIND_KEY = {gap: 'kindGap', next_level: 'kindNextLevel'};
+
+function verdictLabel(rec) {
+  const key = (rec.verdict === 'deck_now' && DECK_NOW_KIND_KEY[rec.kind]) || VERDICT_KEY[rec.verdict];
+  return key ? t(key) : '';
+}
 
 function send(type, payload) {
   return new Promise((resolve, reject) => {
     chrome.runtime.sendMessage({type, payload}, (res) => {
       if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
-      if (!res || !res.ok) return reject(new Error((res && res.error) || 'Algo falló.'));
+      if (!res || !res.ok) return reject(new Error((res && res.error) || t('genericError')));
       resolve(res.data);
     });
   });
@@ -62,18 +64,18 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
   // Si el modelo analizó otra unidad (clic en "onda" dentro de "qué onda"), se dice aquí:
   // lo que se va a guardar es la locución, no lo que se seleccionó.
   const unit = term.term && term.term.toLowerCase() !== String(searchedWord || '').toLowerCase()
-    ? `<div class="coco-notice">Se analiza <b>${escapeHtml(term.term)}</b></div>`
+    ? `<div class="coco-notice">${t('analyzing', `<b>${escapeHtml(term.term)}</b>`)}</div>`
     : '';
 
   // ¿Qué tan común? ¿Vale mi tiempo ahora? El veredicto lo calcula el backend (CaptureVerdict)
   // cruzando la banda de frecuencia con tu nivel; aquí solo se pinta.
   const rec = term.recommendation || {};
-  const level = LEVELS[term.frequency_level];
+  const level = levelInfo(term.frequency_level);
   const levelChip = level
-    ? `<span class="coco-chip coco-chip--level ${rec.verdict ? '' : `coco-chip--band-${bandTier(term.frequency_level)}`}" tabindex="0" data-tip="${escapeHtml(`Nivel ${term.frequency_level} de 10 en frecuencia\n${level[2]}`)}">${level[0]} · ${level[1]}<span class="coco-tip-icon">ⓘ</span></span>`
+    ? `<span class="coco-chip coco-chip--level ${rec.verdict ? '' : `coco-chip--band-${bandTier(term.frequency_level)}`}" tabindex="0" data-tip="${escapeHtml(`${t('levelTip', String(term.frequency_level))}\n${level[2]}`)}">${level[0]} · ${level[1]}<span class="coco-tip-icon">ⓘ</span></span>`
     : '';
   const verdictChip = rec.verdict
-    ? `<span class="coco-chip coco-chip--${rec.verdict}" title="${escapeHtml(rec.reason || '')}">${VERDICT_LABEL[rec.verdict]}</span>`
+    ? `<span class="coco-chip coco-chip--${rec.verdict}" title="${escapeHtml(rec.reason || '')}">${verdictLabel(rec)}</span>`
     : '';
   const reason = rec.reason ? `<div class="coco-reason">${escapeHtml(rec.reason)}</div>` : '';
   // el botón que el veredicto recomienda va resaltado; el otro queda disponible
@@ -81,22 +83,22 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
 
   // Sin banda: se dice por qué (espejo de noBandReason en levels.js de la webapp).
   const noBand = term.frequency_level != null ? null
-    : term.detected_case === 'unrecognizable' ? 'No reconocida · revisa la ortografía'
-    : term.detected_case === 'other_language' ? `Otro idioma${term.other_language_name ? ` · ${term.other_language_name}` : ''}`
-    : term.detected_case ? 'Nombre propio' : null;
+    : term.detected_case === 'unrecognizable' ? t('noBandUnrecognizable')
+    : term.detected_case === 'other_language' ? `${t('noBandOtherLanguage')}${term.other_language_name ? ` · ${term.other_language_name}` : ''}`
+    : term.detected_case ? t('noBandProperNoun') : null;
   const noBandChip = noBand ? `<span class="coco-chip">${escapeHtml(noBand)}</span>` : '';
   // lo que no se reconoce o está en otro idioma no entra a la lista ni al mazo
   const capturable = !['unrecognizable', 'other_language'].includes(term.detected_case);
 
   // Con la deduplicación, volver a buscar algo que ya tenías devuelve esa misma entrada.
   const already = {
-    learned: 'Ya está en tu mazo',
-    on_list: 'Ya está en tu lista',
+    learned: t('alreadyInDeck'),
+    on_list: t('alreadyOnList'),
   }[term.state];
 
   const usage = [
-    REGISTER_LABEL[term.register]
-      ? `<span class="coco-chip ${['vulgar', 'offensive'].includes(term.register) ? 'coco-chip--warning' : ''}">${REGISTER_LABEL[term.register]}</span>`
+    REGISTER_KEY[term.register]
+      ? `<span class="coco-chip ${['vulgar', 'offensive'].includes(term.register) ? 'coco-chip--warning' : ''}">${t(REGISTER_KEY[term.register])}</span>`
       : '',
     term.region ? `<span class="coco-chip">${escapeHtml(term.region)}</span>` : '',
   ].join('');
@@ -113,21 +115,21 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
     <div class="coco-actions">
       ${!capturable ? '' : term.state === 'learned'
         ? `<div class="coco-saved">${already}</div>`
-        : `<button class="coco-btn ${primary === 'deck' ? 'coco-btn--primary' : ''}" data-action="deck">Al mazo</button>
+        : `<button class="coco-btn ${primary === 'deck' ? 'coco-btn--primary' : ''}" data-action="deck">${t('toDeck')}</button>
            ${term.state === 'on_list'
              ? `<span class="coco-saved">${already}</span>`
-             : `<button class="coco-btn ${primary === 'list' ? 'coco-btn--primary' : ''}" data-action="list">A mi lista</button>`}`}
+             : `<button class="coco-btn ${primary === 'list' ? 'coco-btn--primary' : ''}" data-action="list">${t('toList')}</button>`}`}
     </div>
     ${hasDetails(response) ? `
-      <button class="coco-more" type="button" aria-expanded="false">Ver definición completa ▾</button>
+      <button class="coco-more" type="button" aria-expanded="false">${t('showDefinition')}</button>
       <div class="coco-details" hidden>
         <div class="coco-langs">
-          <button class="coco-lang-btn coco-lang-btn--active" type="button" data-view="target">Meta</button>
-          <button class="coco-lang-btn" type="button" data-view="native">Nativo</button>
+          <button class="coco-lang-btn coco-lang-btn--active" type="button" data-view="target">${t('viewTarget')}</button>
+          <button class="coco-lang-btn" type="button" data-view="native">${t('viewNative')}</button>
         </div>
         <div class="coco-details-body">${renderDetails(response, 'target')}</div>
       </div>` : ''}
-    <a class="coco-link" target="_blank" rel="noreferrer">Abrir en Coco ↗</a>
+    <a class="coco-link" target="_blank" rel="noreferrer">${t('openInCoco')}</a>
   `;
 
   // "Ver definición completa": se despliega aquí mismo. El popover sigue mínimo por defecto
@@ -138,7 +140,7 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
     more.addEventListener('click', () => {
       details.hidden = !details.hidden;
       more.setAttribute('aria-expanded', String(!details.hidden));
-      more.textContent = details.hidden ? 'Ver definición completa ▾' : 'Ocultar definición ▴';
+      more.textContent = details.hidden ? t('showDefinition') : t('hideDefinition');
     });
     body.querySelectorAll('.coco-lang-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -158,12 +160,12 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
     button.addEventListener('click', () => {
       const action = button.dataset.action;
       body.querySelectorAll('.coco-btn').forEach((b) => (b.disabled = true));
-      button.textContent = 'Guardando…';
+      button.textContent = t('saving');
 
       send(action === 'list' ? 'addToList' : 'toDeck', {termId: term.id})
         .then(() => {
           body.querySelector('.coco-actions').innerHTML =
-            `<div class="coco-saved">${action === 'list' ? 'Guardado en tu lista' : 'Carta creada en tu mazo'}</div>`;
+            `<div class="coco-saved">${action === 'list' ? t('savedToList') : t('savedToDeck')}</div>`;
           if (onSaved) onSaved(action);
         })
         .catch((error) => onError && onError(error.message));
@@ -206,11 +208,11 @@ function renderDetails(response, view) {
   return `
     <p class="coco-meaning">${escapeHtml(pick('primary_meaning') || '')}</p>
     ${pick('contextual_meaning') ? `
-      <div class="coco-label">En este contexto</div>
+      <div class="coco-label">${t('inContext')}</div>
       <p>${escapeHtml(pick('contextual_meaning'))}</p>
       ${pick('relation_to_primary') ? `<p class="coco-muted">${escapeHtml(pick('relation_to_primary'))}</p>` : ''}` : ''}
     ${examples.length ? `
-      <div class="coco-label">Ejemplos</div>
+      <div class="coco-label">${t('examples')}</div>
       <ul class="coco-examples">${examples.map((ex) => `
         <li><div>${escapeHtml(ex.sentence)}</div><div class="coco-muted">${escapeHtml(ex.translation)}</div></li>`).join('')}
       </ul>` : ''}

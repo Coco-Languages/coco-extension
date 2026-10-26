@@ -91,7 +91,7 @@ function showBubble(rect) {
 
   const bubble = document.createElement('button');
   bubble.className = 'coco-bubble';
-  bubble.textContent = '¿Qué es?';
+  bubble.textContent = t('bubble');
   bubble.addEventListener('click', () => openPopover(rect));
   root.appendChild(bubble);
   place(bubble, rect);
@@ -104,10 +104,10 @@ function openPopover(rect) {
   popover.innerHTML = `
     <div class="coco-head">
       <span class="coco-term"></span>
-      <select class="coco-lang" title="Idioma en el que capturas" hidden></select>
-      <button class="coco-close" title="Cerrar">×</button>
+      <select class="coco-lang" title="${t('captureLanguage')}" hidden></select>
+      <button class="coco-close" title="${t('close')}">×</button>
     </div>
-    <div class="coco-body"><div class="coco-loading">Buscando…</div></div>
+    <div class="coco-body"><div class="coco-loading">${t('searching')}</div></div>
   `;
   root.appendChild(popover);
   place(popover, rect);
@@ -120,7 +120,7 @@ function openPopover(rect) {
 }
 
 function runSearch(popover) {
-  popover.querySelector('.coco-body').innerHTML = '<div class="coco-loading">Buscando…</div>';
+  popover.querySelector('.coco-body').innerHTML = `<div class="coco-loading">${t('searching')}</div>`;
   send('search', lastSelection)
     .then((data) => renderResult(popover, data))
     .catch((error) => renderError(popover, error.message));

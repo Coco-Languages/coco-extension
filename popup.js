@@ -6,15 +6,14 @@ const $ = (id) => document.getElementById(id);
 
 // Mismos textos que las pestañas de /ai-dictionary en la webapp (mode_hint: señal, no ruteo).
 const MODES = {
-  meaning: {
-    word: 'Palabra o frase (en el idioma que aprendes)',
-    context: 'Contexto: dónde la viste u oíste (muy recomendado)',
-  },
-  expression: {
-    word: 'Lo que quieres decir (en tu idioma)',
-    context: 'Contexto: ¿dónde o para qué lo quieres decir?',
-  },
+  meaning: {word: t('meaningWord'), context: t('meaningContext')},
+  expression: {word: t('expressionWord'), context: t('expressionContext')},
 };
+
+// Los textos fijos de popup.html: data-i18n (el texto) y data-i18n-title (el title).
+document.documentElement.lang = chrome.i18n.getUILanguage();
+document.querySelectorAll('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
+document.querySelectorAll('[data-i18n-title]').forEach((el) => (el.title = t(el.dataset.i18nTitle)));
 
 let mode = 'meaning';
 
@@ -48,7 +47,7 @@ send('config').then(({apiBase, webBase, token}) => {
 // --- login / logout ---
 
 $('login').addEventListener('click', () => {
-  status('login-status', 'Entrando…');
+  status('login-status', t('loggingIn'));
   send('login', {email: $('email').value.trim(), password: $('password').value})
     .then(() => {
       status('login-status', '');
@@ -94,7 +93,7 @@ $('search-form').addEventListener('submit', (event) => {
 
   const result = $('result');
   result.hidden = false;
-  result.innerHTML = '<div class="coco-loading">Buscando…</div>';
+  result.innerHTML = `<div class="coco-loading">${t('searching')}</div>`;
   $('search').disabled = true;
 
   // sin URL: lo que se busca aquí no viene de una página
@@ -108,7 +107,7 @@ $('search-form').addEventListener('submit', (event) => {
     .catch((error) => {
       result.innerHTML = `<div class="coco-error">${escapeHtml(error.message)}</div>`;
       // sesión caducada o inexistente: de vuelta al login en vez de dejar un buscador que no sirve
-      if (/sesión/i.test(error.message)) {
+      if ([t('noSession'), t('sessionExpired')].includes(error.message)) {
         send('logout').then(() => showView(false));
       }
     })
@@ -136,5 +135,5 @@ function renderLanguages() {
 $('save').addEventListener('click', () => {
   chrome.storage.local
     .set({apiBase: $('apiBase').value.trim(), webBase: $('webBase').value.trim()})
-    .then(() => status('servers-status', 'Servidores guardados.', 'ok'));
+    .then(() => status('servers-status', t('serversSaved'), 'ok'));
 });

@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Coco Capture",
-  "version": "0.1.0",
-  "description": "Selecciona una palabra en cualquier página, mira qué significa y guárdala en tu lista o en tu mazo de Coco.",
+  "name": "__MSG_extName__",
+  "version": "0.2.0",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
   "permissions": ["storage"],
   "host_permissions": [
     "http://localhost:3001/*",

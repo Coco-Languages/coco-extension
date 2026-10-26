@@ -1,0 +1,281 @@
+{
+  "extName": {
+    "message": "Coco Capture"
+  },
+  "extDescription": {
+    "message": "Select a word on any page, see what it means and save it to your Coco list or deck."
+  },
+  "level1Label": {
+    "message": "Essential"
+  },
+  "level1Range": {
+    "message": "1–100"
+  },
+  "level1Explain": {
+    "message": "It's among the 100 most used words. Alone they cover about half of any text."
+  },
+  "level2Label": {
+    "message": "Essential"
+  },
+  "level2Range": {
+    "message": "100–300"
+  },
+  "level2Explain": {
+    "message": "It's among the 300 most used words: the skeleton of the language. It shows up in almost every sentence."
+  },
+  "level3Label": {
+    "message": "Very common"
+  },
+  "level3Range": {
+    "message": "300–600"
+  },
+  "level3Explain": {
+    "message": "It's among the 600 most used words. Everyday vocabulary."
+  },
+  "level4Label": {
+    "message": "Very common"
+  },
+  "level4Range": {
+    "message": "600–1,000"
+  },
+  "level4Explain": {
+    "message": "It's among the 1,000 most used words. Those 1,000 cover ~76–88% of what you read or hear. Few words are worth as much."
+  },
+  "level5Label": {
+    "message": "Common"
+  },
+  "level5Range": {
+    "message": "1,000–2,000"
+  },
+  "level5Explain": {
+    "message": "It's between word 1,000 and 2,000. With the first 2,000 you cover ~84–93% of a text: you can already guess a lot from context."
+  },
+  "level6Label": {
+    "message": "Intermediate"
+  },
+  "level6Range": {
+    "message": "2,000–3,500"
+  },
+  "level6Explain": {
+    "message": "It's between word 2,000 and 3,500. With 3,000 words you cover ~88–94%. Each word here adds less, but still adds."
+  },
+  "level7Label": {
+    "message": "Intermediate"
+  },
+  "level7Range": {
+    "message": "3,500–5,000"
+  },
+  "level7Explain": {
+    "message": "It's between word 3,500 and 5,000. Diminishing returns: each word adds little on its own."
+  },
+  "level8Label": {
+    "message": "Uncommon"
+  },
+  "level8Range": {
+    "message": "5,000–10,000"
+  },
+  "level8Explain": {
+    "message": "It's between word 5,000 and 10,000. It adds little to your overall understanding: worth it if it matters to you, not for its frequency."
+  },
+  "level9Label": {
+    "message": "Rare"
+  },
+  "level9Range": {
+    "message": "10,000–20,000"
+  },
+  "level9Explain": {
+    "message": "It's between word 10,000 and 20,000. Advanced-reader or topic-specific vocabulary."
+  },
+  "level10Label": {
+    "message": "Niche"
+  },
+  "level10Range": {
+    "message": "over 20,000"
+  },
+  "level10Explain": {
+    "message": "Beyond word 20,000: niche, technical or very regional. Learn it only if it's useful to you."
+  },
+  "levelTip": {
+    "message": "Frequency level $level$ of 10",
+    "placeholders": {
+      "level": {
+        "content": "$1"
+      }
+    }
+  },
+  "registerColloquial": {
+    "message": "Colloquial"
+  },
+  "registerSlang": {
+    "message": "Slang"
+  },
+  "registerVulgar": {
+    "message": "⚠ Vulgar"
+  },
+  "registerOffensive": {
+    "message": "⚠ Offensive"
+  },
+  "registerFormal": {
+    "message": "Formal"
+  },
+  "registerLiterary": {
+    "message": "Literary"
+  },
+  "registerTechnical": {
+    "message": "Technical"
+  },
+  "verdictDeckNow": {
+    "message": "Worth it now"
+  },
+  "verdictLater": {
+    "message": "Better for later"
+  },
+  "verdictNoCard": {
+    "message": "No card needed"
+  },
+  "kindGap": {
+    "message": "Gap in your map"
+  },
+  "kindNextLevel": {
+    "message": "Next level (+1)"
+  },
+  "noBandUnrecognizable": {
+    "message": "Not recognized · check the spelling"
+  },
+  "noBandOtherLanguage": {
+    "message": "Another language"
+  },
+  "noBandProperNoun": {
+    "message": "Proper noun"
+  },
+  "analyzing": {
+    "message": "Analyzing $unit$",
+    "placeholders": {
+      "unit": {
+        "content": "$1"
+      }
+    }
+  },
+  "alreadyInDeck": {
+    "message": "Already in your deck"
+  },
+  "alreadyOnList": {
+    "message": "Already on your list"
+  },
+  "toDeck": {
+    "message": "To deck"
+  },
+  "toList": {
+    "message": "To my list"
+  },
+  "showDefinition": {
+    "message": "See full definition ▾"
+  },
+  "hideDefinition": {
+    "message": "Hide definition ▴"
+  },
+  "viewTarget": {
+    "message": "Target"
+  },
+  "viewNative": {
+    "message": "Native"
+  },
+  "openInCoco": {
+    "message": "Open in Coco ↗"
+  },
+  "saving": {
+    "message": "Saving…"
+  },
+  "savedToList": {
+    "message": "Saved to your list"
+  },
+  "savedToDeck": {
+    "message": "Card created in your deck"
+  },
+  "inContext": {
+    "message": "In this context"
+  },
+  "examples": {
+    "message": "Examples"
+  },
+  "genericError": {
+    "message": "Something went wrong."
+  },
+  "bubble": {
+    "message": "What is it?"
+  },
+  "captureLanguage": {
+    "message": "Language you capture in"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "searching": {
+    "message": "Searching…"
+  },
+  "tabMeaning": {
+    "message": "What does it mean?"
+  },
+  "tabExpression": {
+    "message": "How do you say it?"
+  },
+  "meaningWord": {
+    "message": "Word or phrase (in the language you're learning)"
+  },
+  "meaningContext": {
+    "message": "Context: where you saw or heard it (highly recommended)"
+  },
+  "expressionWord": {
+    "message": "What you want to say (in your language)"
+  },
+  "expressionContext": {
+    "message": "Context: where or why do you want to say it?"
+  },
+  "email": {
+    "message": "Email"
+  },
+  "password": {
+    "message": "Password"
+  },
+  "login": {
+    "message": "Log in"
+  },
+  "loggingIn": {
+    "message": "Logging in…"
+  },
+  "search": {
+    "message": "Search"
+  },
+  "logout": {
+    "message": "Log out"
+  },
+  "servers": {
+    "message": "Servers"
+  },
+  "saveServers": {
+    "message": "Save servers"
+  },
+  "serversSaved": {
+    "message": "Servers saved."
+  },
+  "noSession": {
+    "message": "Not logged in. Click the Coco Capture icon and log in."
+  },
+  "sessionExpired": {
+    "message": "Your session expired. Log in again from the Coco Capture icon."
+  },
+  "serverStatus": {
+    "message": "The server responded $status$.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "noCardMaterial": {
+    "message": "This entry doesn't have material for a card."
+  },
+  "badLogin": {
+    "message": "Wrong email or password."
+  }
+}
