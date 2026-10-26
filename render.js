@@ -42,6 +42,23 @@ function verdictLabel(rec) {
   return key ? t(key) : '';
 }
 
+// La búsqueda en dos tiempos: onHead(cabeza) en cuanto el servidor la tiene (gloss, banda), y la
+// promesa se resuelve con la respuesta completa (la misma forma que send('search')). Va por un
+// puerto y no por sendMessage porque llegan dos mensajes.
+function searchStreaming(payload, onHead) {
+  return new Promise((resolve, reject) => {
+    const port = chrome.runtime.connect({name: 'search'});
+    port.onMessage.addListener((msg) => {
+      if (msg.head) return onHead({...msg.head, partial: true});
+      port.disconnect();
+      if (msg.ok) resolve(msg.data);
+      else reject(new Error(msg.error || t('genericError')));
+    });
+    port.onDisconnect.addListener(() => reject(new Error(t('genericError'))));
+    port.postMessage(payload);
+  });
+}
+
 function send(type, payload) {
   return new Promise((resolve, reject) => {
     chrome.runtime.sendMessage({type, payload}, (res) => {
@@ -56,6 +73,8 @@ function send(type, payload) {
 //   searchedWord: lo que se buscó (para avisar si se analizó otra unidad, ej. "qué onda")
 //   onSaved(action): tras guardar en la lista o el mazo (el popover se cierra; el popup no)
 //   onError(message)
+//   data.partial: es solo la cabeza de una búsqueda en dos tiempos (searchStreaming): gloss, etiquetas
+//   y banda, sin botones; el resto llega con la respuesta completa
 function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
   const term = data.captured_term || {};
   const response = data.response || {};
@@ -107,7 +126,7 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
     term.region ? `<span class="coco-chip">${escapeHtml(term.region)}</span>` : '',
   ].join('');
 
-  body.innerHTML = `
+  const head = `
     ${unit}
     <div class="coco-gloss">
       <div class="coco-translation">${escapeHtml(gloss.translation || term.translation || '')}</div>
@@ -115,7 +134,14 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
       ${usage ? `<div class="coco-usage">${usage}</div>` : ''}
     </div>
     ${levelChip || verdictChip || noBandChip ? `<div class="coco-chips">${levelChip}${noBandChip}${verdictChip}</div>` : ''}
-    ${reason}
+    ${reason}`;
+  if (data.partial) {
+    body.innerHTML = `${head}<div class="coco-loading coco-nuance">${t('nuanceComing')}</div>`;
+    return;
+  }
+
+  body.innerHTML = `
+    ${head}
     ${sense && sense.rejectable ? `<button class="coco-other-sense" type="button">${t('otherSense')}</button>` : ''}
     <div class="coco-actions">
       ${!capturable ? '' : term.state === 'learned'
@@ -287,6 +313,8 @@ const CSS = `
 }
 .coco-body { margin-top: 8px; }
 .coco-loading, .coco-error { color: #9aa4b2; font-size: 13px; }
+.coco-nuance { margin-top: 8px; animation: coco-pulse 1.2s ease-in-out infinite; }
+@keyframes coco-pulse { 50% { opacity: 0.4; } }
 .coco-error { color: #ffa8a8; }
 .coco-notice { font-size: 12px; color: #9aa4b2; margin-bottom: 6px; }
 .coco-translation { font-weight: 600; }

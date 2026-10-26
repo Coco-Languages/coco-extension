@@ -15,18 +15,22 @@ async function config() {
   return {...DEFAULTS, ...stored};
 }
 
+function headers(token) {
+  return {
+    'Content-Type': 'application/json',
+    Authorization: token,
+    // el porqué del veredicto y los errores llegan en el idioma de la extensión
+    'Accept-Language': chrome.i18n.getUILanguage(),
+  };
+}
+
 async function api(path, {method = 'GET', body} = {}) {
   const {apiBase, token} = await config();
   if (!token) throw new Error(chrome.i18n.getMessage('noSession'));
 
   const res = await fetch(apiBase + path, {
     method,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: token,
-      // el porqué del veredicto y los errores llegan en el idioma de la extensión
-      'Accept-Language': chrome.i18n.getUILanguage(),
-    },
+    headers: headers(token),
     body: body ? JSON.stringify(body) : undefined,
   });
 
@@ -54,17 +58,57 @@ function setLanguage({languageRoleId}) {
 
 // Busca el término y crea el CapturedTerm (state: captured). Todavía no entra a la lista:
 // esa decisión la toma el usuario en el popover.
-async function search({word, context, url, mode}) {
-  return api('/api/v1/ai_dictionary/search', {
+async function searchBody({word, context, url, mode}) {
+  return {
+    word_or_phrase: word,
+    context_sentence: context,
+    context_url: url,
+    mode_hint: mode || 'meaning',
+    language_role_id: await roleId(),
+  };
+}
+
+async function search(payload) {
+  return api('/api/v1/ai_dictionary/search', {method: 'POST', body: await searchBody(payload)});
+}
+
+// La misma búsqueda en dos tiempos: el servidor manda NDJSON, primero {head} (gloss, banda) en
+// cuanto la IA lo escribe y al final {result} (lo mismo que search) o {error}. Un servidor que no
+// la conoce contesta 404 y se cae a search.
+async function searchStream(payload, onHead) {
+  const {apiBase, token} = await config();
+  if (!token) throw new Error(chrome.i18n.getMessage('noSession'));
+
+  const res = await fetch(apiBase + '/api/v1/ai_dictionary/search_stream', {
     method: 'POST',
-    body: {
-      word_or_phrase: word,
-      context_sentence: context,
-      context_url: url,
-      mode_hint: mode || 'meaning',
-      language_role_id: await roleId(),
-    },
+    headers: headers(token),
+    body: JSON.stringify(await searchBody(payload)),
   });
+  if (res.status === 404) return search(payload);
+  if (res.status === 401) throw new Error(chrome.i18n.getMessage('sessionExpired'));
+  if (!res.ok || !res.body) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || chrome.i18n.getMessage('serverStatus', String(res.status)));
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const {done, value} = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), {stream: !done});
+    let cut;
+    while ((cut = buffer.indexOf('\n')) !== -1) {
+      const line = buffer.slice(0, cut).trim();
+      buffer = buffer.slice(cut + 1);
+      if (!line) continue;
+      const msg = JSON.parse(line);
+      if (msg.head) onHead(msg.head);
+      if (msg.result) return msg.result;
+      if (msg.error) throw new Error(msg.error);
+    }
+    if (done) throw new Error(chrome.i18n.getMessage('serverStatus', String(res.status)));
+  }
 }
 
 async function addToList({termId}) {
@@ -127,6 +171,18 @@ function logout() {
 }
 
 const HANDLERS = {search, addToList, otherSense, toDeck, login, logout, languages, setLanguage, config: () => config()};
+
+// searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'search') return;
+  // si cerraron el popover, el puerto ya no está: la búsqueda termina igual en el servidor
+  const post = (msg) => { try { port.postMessage(msg); } catch (_) {} };
+  port.onMessage.addListener((payload) => {
+    searchStream(payload || {}, (head) => post({head}))
+      .then((data) => post({ok: true, data}))
+      .catch((error) => post({ok: false, error: error.message}));
+  });
+});
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   const handler = HANDLERS[msg.type];

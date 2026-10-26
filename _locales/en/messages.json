@@ -213,6 +213,9 @@
   "searching": {
     "message": "Searching…"
   },
+  "nuanceComing": {
+    "message": "The nuance is on its way…"
+  },
   "tabMeaning": {
     "message": "What does it mean?"
   },

@@ -121,7 +121,7 @@ function openPopover(rect) {
 
 function runSearch(popover) {
   popover.querySelector('.coco-body').innerHTML = `<div class="coco-loading">${t('searching')}</div>`;
-  send('search', lastSelection)
+  searchStreaming(lastSelection, (head) => renderResult(popover, head))
     .then((data) => renderResult(popover, data))
     .catch((error) => renderError(popover, error.message));
 }
