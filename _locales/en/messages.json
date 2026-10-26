@@ -277,5 +277,14 @@
   },
   "badLogin": {
     "message": "Wrong email or password."
+  },
+  "otherSense": {
+    "message": "Not this meaning?"
+  },
+  "searchingOtherSense": {
+    "message": "Looking for another meaning…"
+  },
+  "otherExamples": {
+    "message": "Other real examples"
   }
 }

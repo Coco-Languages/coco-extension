@@ -277,5 +277,14 @@
   },
   "badLogin": {
     "message": "Usuario o contraseña incorrectos."
+  },
+  "otherSense": {
+    "message": "¿No es este sentido?"
+  },
+  "searchingOtherSense": {
+    "message": "Buscando otro sentido…"
+  },
+  "otherExamples": {
+    "message": "Otros ejemplos reales"
   }
 }

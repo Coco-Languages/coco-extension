@@ -5,8 +5,9 @@
 // la página. El service worker vive en el origen de la extensión y no tiene ese problema.
 
 const DEFAULTS = {
-  apiBase: 'https://cocomio-languages-production.up.railway.app',
-  webBase: 'https://coco-nine-black.vercel.app',
+  // la app nueva (repo `coco`) sirve el API y la web desde el mismo dominio
+  apiBase: 'https://coco-production-d79a.up.railway.app',
+  webBase: 'https://coco-production-d79a.up.railway.app',
 };
 
 async function config() {
@@ -72,6 +73,13 @@ async function addToList({termId}) {
   return api(`/api/v1/captured_terms/${termId}/add_to_list${query}`, {method: 'PUT'});
 }
 
+// "¿No es este sentido?": misma respuesta que search, con la entrada nueva.
+async function otherSense({termId}) {
+  const id = await roleId();
+  const query = id ? `?language_role_id=${id}` : '';
+  return api(`/api/v1/captured_terms/${termId}/other_sense${query}`, {method: 'POST'});
+}
+
 // "Al mazo" = carta por defecto sin preguntar nada. Las candidatas ya vienen del response_json
 // guardado, así que esto no cuesta otra llamada a la IA. Se prefiere `definition` porque el
 // frente nunca debe ser la palabra meta; si no hay definición se cae a la primera candidata.
@@ -118,7 +126,7 @@ function logout() {
   return chrome.storage.local.remove('token').then(() => ({}));
 }
 
-const HANDLERS = {search, addToList, toDeck, login, logout, languages, setLanguage, config: () => config()};
+const HANDLERS = {search, addToList, otherSense, toDeck, login, logout, languages, setLanguage, config: () => config()};
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   const handler = HANDLERS[msg.type];

@@ -6,7 +6,7 @@ Selecciona una palabra o frase en cualquier página → sale una burbuja "¿Qué
 muestra el gloss del AI Dictionary y te deja **agregarla a tu lista**, **mandarla directo al mazo**
 o ignorarla cerrando.
 
-No reemplaza a la página `/ai-dictionary` de la webapp: la extensión es el atajo para capturar sin
+No reemplaza al buscador de la app web (`coco`): la extensión es el atajo para capturar sin
 salir de lo que estás leyendo, y "Ver completo" te lleva a la webapp cuando quieres el detalle.
 
 ## Instalar (unpacked)
@@ -15,8 +15,7 @@ salir de lo que estás leyendo, y "Ver completo" te lleva a la webapp cuando qui
 2. **Load unpacked** → elige esta carpeta (`coco-extension/`).
 3. Clic en el icono de la extensión → entra con tu correo y contraseña de Coco.
 4. Para trabajar contra el backend local, abre "Servidores" y pon:
-   - API: `http://localhost:3001`
-   - Webapp: `http://localhost:3000`
+   - API y Webapp: `http://localhost:3000` (la app `coco` sirve las dos desde el mismo puerto)
 
 Tras editar cualquier archivo, pulsa el botón de recargar de la extensión en `chrome://extensions`
 y recarga la pestaña donde estés probando.
@@ -42,6 +41,7 @@ y recarga la pestaña donde estés probando.
 |---|---|
 | Buscar | `POST /api/v1/ai_dictionary/search` (manda `context_url`) |
 | A mi lista | `PUT /api/v1/captured_terms/:id/add_to_list` |
+| ¿No es este sentido? | `POST /api/v1/captured_terms/:id/other_sense` (solo la app nueva, `Coco-Languages/coco`) |
 | Al mazo | `GET /api/v1/captured_terms/:id/flashcard_candidates` + `POST /api/v1/flashcards` |
 | Login | `POST /login` (el JWT vuelve en el header `authorization`) |
 | Idiomas | `GET /api/v1/my_languages` |
