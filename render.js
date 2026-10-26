@@ -75,10 +75,13 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
   const examples = (sense && sense.examples) || [];
 
   // Si el modelo analizó otra unidad (clic en "onda" dentro de "qué onda"), se dice aquí:
-  // lo que se va a guardar es la locución, no lo que se seleccionó.
-  const unit = term.term && term.term.toLowerCase() !== String(searchedWord || '').toLowerCase()
-    ? `<div class="coco-notice">Se analiza <b>${escapeHtml(term.term)}</b></div>`
-    : '';
+  // lo que se va a guardar es la locución, no lo que se seleccionó. Si es una forma de un lema
+  // ("corriste" → "correr"), la entrada de la lista es el lema (espejo de "correr (corriste)" en
+  // la app).
+  const differs = term.term && term.term.toLowerCase() !== String(searchedWord || '').trim().toLowerCase();
+  const unit = !differs ? ''
+    : response.analyzed_unit ? `<div class="coco-notice">Se analiza <b>${escapeHtml(term.term)}</b></div>`
+    : `<div class="coco-notice">Se guarda como <b>${escapeHtml(term.term)}</b></div>`;
 
   // ¿Qué tan común? ¿Vale mi tiempo ahora? El veredicto lo calcula el backend (CaptureVerdict)
   // cruzando la banda de frecuencia con tu nivel; aquí solo se pinta.
