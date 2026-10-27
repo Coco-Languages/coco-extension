@@ -8,7 +8,7 @@ function t(key, substitutions) {
   return chrome.i18n.getMessage(key, substitutions) || key;
 }
 
-// Espejo de las bandas del prompt (app/services/ai_dictionary.rb, punto 9) y de DictionaryHelper
+// Espejo de las bandas del prompt (app/services/ai_dictionary.rb, punto 7) y de DictionaryHelper
 // en la app: [etiqueta, rango, tooltip]. La etiqueta es de frecuencia, no de importancia. El tooltip
 // traduce la banda a "¿por qué me importa?" (curva de rendimiento decreciente: las primeras bandas
 // valen muchísimo, las últimas casi nada).
@@ -26,7 +26,7 @@ function bandTier(level) {
   return 'rare';
 }
 
-// Etiquetas de uso (punto 12 del prompt), espejo de UsageTags.jsx de la webapp. Vulgar y ofensivo
+// Etiquetas de uso (punto 10 del prompt), espejo de UsageTags.jsx de la webapp. Vulgar y ofensivo
 // van en rojo: son advertencias antes de usar el término.
 const REGISTER_KEY = {
   colloquial: 'registerColloquial', slang: 'registerSlang', vulgar: 'registerVulgar', offensive: 'registerOffensive',
