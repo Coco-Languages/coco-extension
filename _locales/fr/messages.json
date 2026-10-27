@@ -189,8 +189,11 @@
   "savedToDeck": {
     "message": "Carte créée dans ton paquet"
   },
+  "mostCommon": {
+    "message": "Sens le plus courant"
+  },
   "inContext": {
-    "message": "Dans ce contexte"
+    "message": "Dans cette phrase"
   },
   "examples": {
     "message": "Exemples"

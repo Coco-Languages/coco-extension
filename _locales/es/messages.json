@@ -189,8 +189,11 @@
   "savedToDeck": {
     "message": "Carta creada en tu mazo"
   },
+  "mostCommon": {
+    "message": "Lo más común"
+  },
   "inContext": {
-    "message": "En este contexto"
+    "message": "En esta oración"
   },
   "examples": {
     "message": "Ejemplos"

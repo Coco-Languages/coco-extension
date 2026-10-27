@@ -230,10 +230,12 @@ function renderDetails(response, view) {
 
   return `
     <p class="coco-meaning">${escapeHtml(pick('primary_meaning') || '')}</p>
+    ${pick('most_common_meaning') ? `
+      <div class="coco-label">${t('mostCommon')}</div>
+      <p class="coco-muted">${escapeHtml(pick('most_common_meaning'))}</p>` : ''}
     ${pick('contextual_meaning') ? `
       <div class="coco-label">${t('inContext')}</div>
-      <p>${escapeHtml(pick('contextual_meaning'))}</p>
-      ${pick('relation_to_primary') ? `<p class="coco-muted">${escapeHtml(pick('relation_to_primary'))}</p>` : ''}` : ''}
+      <p>${escapeHtml(pick('contextual_meaning'))}</p>` : ''}
     ${examples.length ? `
       <div class="coco-label">${t('examples')}</div>
       <ul class="coco-examples">${examples.map((ex) => `

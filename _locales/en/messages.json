@@ -189,8 +189,11 @@
   "savedToDeck": {
     "message": "Card created in your deck"
   },
+  "mostCommon": {
+    "message": "Most common meaning"
+  },
   "inContext": {
-    "message": "In this context"
+    "message": "In this sentence"
   },
   "examples": {
     "message": "Examples"
