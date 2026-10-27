@@ -130,9 +130,6 @@
   "verdictLater": {
     "message": "Plutôt pour plus tard"
   },
-  "verdictNoCard": {
-    "message": "Pas besoin de carte"
-  },
   "kindGap": {
     "message": "Trou dans ta carte"
   },

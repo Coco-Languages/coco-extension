@@ -33,7 +33,7 @@ const REGISTER_KEY = {
   formal: 'registerFormal', literary: 'registerLiterary', technical: 'registerTechnical',
 };
 
-const VERDICT_KEY = {deck_now: 'verdictDeckNow', later: 'verdictLater', no_card: 'verdictNoCard'};
+const VERDICT_KEY = {deck_now: 'verdictDeckNow', later: 'verdictLater'};
 // "Al mazo ya" tiene dos casos y la etiqueta dice cuál (espejo de DictionaryHelper#verdict_label).
 const DECK_NOW_KIND_KEY = {gap: 'kindGap', next_level: 'kindNextLevel'};
 
@@ -318,7 +318,6 @@ const CSS = `
 .coco-chip--band-top2000 { background: rgba(18,184,134,.14); color: #96f2d7; }
 .coco-chip--band-top5000, .coco-chip--later { background: rgba(252,199,40,.2); color: #fcc728; }
 .coco-chip--band-rare { background: rgba(247,103,7,.18); color: #ff8a4c; }
-.coco-chip--no_card { background: rgba(137,141,146,.18); color: #adb5bd; }
 .coco-usage { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .coco-chip--warning { background: rgba(250,82,82,.18); color: #ff8787; }
 .coco-reason { color: #9aa4b2; font-size: 12px; margin-top: 4px; }
