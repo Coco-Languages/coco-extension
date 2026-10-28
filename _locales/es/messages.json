@@ -189,6 +189,15 @@
   "savedToDeck": {
     "message": "Carta creada en tu mazo"
   },
+  "understoodAlmostAll": {
+    "message": "lo entienden casi todos los nativos"
+  },
+  "understoodMany": {
+    "message": "lo entienden muchos nativos, no todos"
+  },
+  "understoodFew": {
+    "message": "pocos nativos lo entienden"
+  },
   "baseMeaning": {
     "message": "Viene de"
   },

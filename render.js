@@ -33,6 +33,10 @@ const REGISTER_KEY = {
   formal: 'registerFormal', literary: 'registerLiterary', technical: 'registerTechnical',
 };
 
+// Cuántos nativos entienden la acepción (no es frecuencia). Espejo de DictionaryHelper#understood_by_label:
+// solo se muestra cuando la acepción no es común.
+const UNDERSTOOD_KEY = {almost_all: 'understoodAlmostAll', many: 'understoodMany', few: 'understoodFew'};
+
 const VERDICT_KEY = {deck_now: 'verdictDeckNow', later: 'verdictLater'};
 // "Al mazo ya" tiene dos casos y la etiqueta dice cuál (espejo de DictionaryHelper#verdict_label).
 const DECK_NOW_KIND_KEY = {gap: 'kindGap', next_level: 'kindNextLevel'};
@@ -227,6 +231,10 @@ function renderDetails(response, view) {
   const fallback = view === 'native' ? target : native;
   const pick = (field) => v[field] || fallback[field];
   const examples = target.example_sentences || native.example_sentences || [];
+  const commonality = target.commonality || native.commonality;
+  const understood = UNDERSTOOD_KEY[response.understood_by] && !['muy común', 'común'].includes(commonality)
+    ? `<span class="coco-chip coco-chip--understood-${response.understood_by}">${t(UNDERSTOOD_KEY[response.understood_by])}</span>`
+    : '';
 
   return `
     <p class="coco-meaning">${escapeHtml(pick('primary_meaning') || '')}</p>
@@ -238,6 +246,7 @@ function renderDetails(response, view) {
     ${pick('contextual_meaning') ? `
       <div class="coco-label">${t('inContext')}</div>
       <p>${escapeHtml(pick('contextual_meaning'))}</p>` : ''}
+    ${understood ? `<div class="coco-usage">${understood}</div>` : ''}
     ${examples.length ? `
       <div class="coco-label">${t('examples')}</div>
       <ul class="coco-examples">${examples.map((ex) => `
@@ -324,6 +333,9 @@ const CSS = `
 .coco-chip--band-rare { background: rgba(247,103,7,.18); color: #ff8a4c; }
 .coco-usage { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .coco-chip--warning { background: rgba(250,82,82,.18); color: #ff8787; }
+.coco-chip--understood-almost_all { background: rgba(18,184,134,.18); color: #38d9a9; }
+.coco-chip--understood-many { background: rgba(252,199,40,.2); color: #fcc728; }
+.coco-chip--understood-few { background: rgba(250,82,82,.18); color: #ff8787; }
 .coco-reason { color: #9aa4b2; font-size: 12px; margin-top: 4px; }
 .coco-saved { color: #12b886; font-size: 13px; font-weight: 600; }
 .coco-link { display: inline-block; margin-top: 10px; color: #9aa4b2; font-size: 12px; }

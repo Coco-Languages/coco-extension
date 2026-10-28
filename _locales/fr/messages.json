@@ -189,6 +189,15 @@
   "savedToDeck": {
     "message": "Carte créée dans ton paquet"
   },
+  "understoodAlmostAll": {
+    "message": "presque tous les natifs le comprennent"
+  },
+  "understoodMany": {
+    "message": "beaucoup de natifs le comprennent, pas tous"
+  },
+  "understoodFew": {
+    "message": "peu de natifs le comprennent"
+  },
   "baseMeaning": {
     "message": "Vient de"
   },
