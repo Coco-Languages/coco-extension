@@ -34,7 +34,7 @@ const REGISTER_KEY = {
 };
 
 // Cuántos nativos entienden la acepción (no es frecuencia). Espejo de DictionaryHelper#understood_by_label:
-// solo se muestra cuando la acepción no es común.
+// "muchos" o "pocos" siempre; "casi todos", solo si la acepción no es común.
 const UNDERSTOOD_KEY = {almost_all: 'understoodAlmostAll', many: 'understoodMany', few: 'understoodFew'};
 
 const VERDICT_KEY = {deck_now: 'verdictDeckNow', later: 'verdictLater'};
@@ -232,7 +232,8 @@ function renderDetails(response, view) {
   const pick = (field) => v[field] || fallback[field];
   const examples = target.example_sentences || native.example_sentences || [];
   const commonality = target.commonality || native.commonality;
-  const understood = UNDERSTOOD_KEY[response.understood_by] && !['muy común', 'común'].includes(commonality)
+  const understood = UNDERSTOOD_KEY[response.understood_by]
+    && !(response.understood_by === 'almost_all' && ['muy común', 'común'].includes(commonality))
     ? `<span class="coco-chip coco-chip--understood-${response.understood_by}">${t(UNDERSTOOD_KEY[response.understood_by])}</span>`
     : '';
 
