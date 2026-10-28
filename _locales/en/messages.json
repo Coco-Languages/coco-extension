@@ -190,7 +190,7 @@
     "message": "Card created in your deck"
   },
   "baseMeaning": {
-    "message": "Comes from"
+    "message": "Literal meaning"
   },
   "baseConnection": {
     "message": "The connection"
