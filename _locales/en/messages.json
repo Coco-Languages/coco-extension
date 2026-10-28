@@ -189,6 +189,9 @@
   "savedToDeck": {
     "message": "Card created in your deck"
   },
+  "baseMeaning": {
+    "message": "Comes from"
+  },
   "mostCommon": {
     "message": "Most common meaning"
   },

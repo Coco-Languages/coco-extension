@@ -189,6 +189,9 @@
   "savedToDeck": {
     "message": "Carte créée dans ton paquet"
   },
+  "baseMeaning": {
+    "message": "Vient de"
+  },
   "mostCommon": {
     "message": "Sens le plus courant"
   },
