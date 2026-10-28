@@ -189,6 +189,9 @@
   "savedToDeck": {
     "message": "Carta creada en tu mazo"
   },
+  "baseMeaning": {
+    "message": "Viene de"
+  },
   "mostCommon": {
     "message": "Lo más común"
   },

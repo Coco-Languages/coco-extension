@@ -230,7 +230,9 @@ function renderDetails(response, view) {
 
   return `
     <p class="coco-meaning">${escapeHtml(pick('primary_meaning') || '')}</p>
-    ${pick('most_common_meaning') ? `
+    ${pick('base_meaning') ? `
+      <div class="coco-label">${t('baseMeaning')}</div>
+      <p class="coco-muted">${escapeHtml(pick('base_meaning'))}</p>` : pick('most_common_meaning') ? `
       <div class="coco-label">${t('mostCommon')}</div>
       <p class="coco-muted">${escapeHtml(pick('most_common_meaning'))}</p>` : ''}
     ${pick('contextual_meaning') ? `
