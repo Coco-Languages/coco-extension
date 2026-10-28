@@ -192,9 +192,6 @@
   "baseMeaning": {
     "message": "Comes from"
   },
-  "mostCommon": {
-    "message": "Most common meaning"
-  },
   "inContext": {
     "message": "In this sentence"
   },
