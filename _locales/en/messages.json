@@ -192,6 +192,9 @@
   "baseMeaning": {
     "message": "Comes from"
   },
+  "baseConnection": {
+    "message": "The connection"
+  },
   "inContext": {
     "message": "In this sentence"
   },

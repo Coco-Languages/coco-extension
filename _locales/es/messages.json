@@ -192,6 +192,9 @@
   "baseMeaning": {
     "message": "Viene de"
   },
+  "baseConnection": {
+    "message": "La conexión"
+  },
   "inContext": {
     "message": "En esta oración"
   },

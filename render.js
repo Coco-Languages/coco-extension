@@ -232,7 +232,9 @@ function renderDetails(response, view) {
     <p class="coco-meaning">${escapeHtml(pick('primary_meaning') || '')}</p>
     ${pick('base_meaning') ? `
       <div class="coco-label">${t('baseMeaning')}</div>
-      <p class="coco-muted">${escapeHtml(pick('base_meaning'))}</p>` : ''}
+      <p class="coco-muted">${escapeHtml(pick('base_meaning'))}</p>${pick('base_connection') ? `
+      <div class="coco-label">${t('baseConnection')}</div>
+      <p class="coco-muted">${escapeHtml(pick('base_connection'))}</p>` : ''}` : ''}
     ${pick('contextual_meaning') ? `
       <div class="coco-label">${t('inContext')}</div>
       <p>${escapeHtml(pick('contextual_meaning'))}</p>` : ''}
