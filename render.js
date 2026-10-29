@@ -36,7 +36,7 @@ const REGISTER_KEY = {
 // Cuántos nativos entienden la acepción (no es frecuencia). Espejo de DictionaryHelper#understood_by_label:
 // "muchos" o "pocos" siempre; "casi todos", solo si se sabe que la acepción no es común (sin la
 // definición, como en la cabeza, no se muestra). Con región se mide entre los nativos de esa región
-// ("en México, no todos lo entienden") y "casi todos" allí no lleva chip. Lo pinta understoodChip.
+// ("en México, lo entiende la mayoría, no todos") y "casi todos" allí no lleva chip. Lo pinta understoodChip.
 const UNDERSTOOD_KEY = {almost_all: 'understoodAlmostAll', many: 'understoodMany', few: 'understoodFew'};
 
 const VERDICT_KEY = {deck_now: 'verdictDeckNow', later: 'verdictLater'};
