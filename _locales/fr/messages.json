@@ -202,7 +202,7 @@
     "message": "peu de natifs le comprennent"
   },
   "understoodManyOutside": {
-    "message": "hors de $region$, tout le monde ne le comprend pas",
+    "message": "$region$ : ailleurs, tout le monde ne le comprend pas",
     "placeholders": {
       "region": {
         "content": "$1",
@@ -211,7 +211,7 @@
     }
   },
   "understoodFewOutside": {
-    "message": "peu compris hors de $region$",
+    "message": "$region$ : ailleurs, peu le comprennent",
     "placeholders": {
       "region": {
         "content": "$1",
