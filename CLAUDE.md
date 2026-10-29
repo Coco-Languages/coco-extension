@@ -33,4 +33,4 @@ UI text lives in `_locales/{en,es,fr}/messages.json` (read with `t()` from `rend
 
 ## Releases
 
-Bump `version` in `manifest.json` for each Chrome Web Store upload. Michael owns the developer account, screenshots and submission.
+Bump `version` in `manifest.json` for each Chrome Web Store upload (its own small PR), then `bin/package` checks syntax and builds `../coco-capture-<version>.zip` with only the files the extension uses. A new file the extension loads must be added to the list in `bin/package`. Michael owns the developer account, screenshots and submission: upload the zip in the dashboard (Package → Upload new package).
