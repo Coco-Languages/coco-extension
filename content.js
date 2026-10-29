@@ -152,6 +152,7 @@ function renderLanguages(popover) {
 function renderResult(popover, data) {
   renderResultInto(popover.querySelector('.coco-body'), data, {
     searchedWord: lastSelection.word,
+    noContext: !lastSelection.context,
     onSaved: () => setTimeout(clearUI, 1200),
     onError: (message) => renderError(popover, message),
   });

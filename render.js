@@ -71,11 +71,12 @@ function send(type, payload) {
 
 // Pinta el resultado dentro de `body` y conecta sus botones.
 //   searchedWord: lo que se buscó (para avisar si se analizó otra unidad, ej. "qué onda")
+//   noContext: se buscó sin oración (avisa que el sentido puede no ser el buscado)
 //   onSaved(action): tras guardar en la lista o el mazo (el popover se cierra; el popup no)
 //   onError(message)
 //   data.partial: es solo la cabeza de una búsqueda en dos tiempos (searchStreaming): gloss, etiquetas
 //   y banda, sin botones; el resto llega con la respuesta completa
-function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
+function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError}) {
   const term = data.captured_term || {};
   const response = data.response || {};
   const gloss = response.short_gloss || {};
@@ -88,6 +89,11 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
   // lo que se va a guardar es la locución, no lo que se seleccionó.
   const unit = term.term && term.term.toLowerCase() !== String(searchedWord || '').toLowerCase()
     ? `<div class="coco-notice">${t('analyzing', `<b>${escapeHtml(term.term)}</b>`)}</div>`
+    : '';
+  // Sin oración la IA da el sentido más común (o cae en tu entrada de antes): puede no ser el buscado.
+  // Espejo de app/views/dictionary/_no_context_note.html.erb en Coco-Languages/coco.
+  const noContextNote = noContext && response.detected_case === 'target_language'
+    ? `<div class="coco-notice">${escapeHtml(t('noContext'))}</div>`
     : '';
 
   // ¿Qué tan común? ¿Vale mi tiempo ahora? El veredicto lo calcula el backend (CaptureVerdict)
@@ -128,6 +134,7 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
 
   const head = `
     ${unit}
+    ${noContextNote}
     <div class="coco-gloss">
       <div class="coco-translation">${escapeHtml(gloss.translation || term.translation || '')}</div>
       ${gloss.disambiguator ? `<div class="coco-disambiguator">${escapeHtml(gloss.disambiguator)}</div>` : ''}
@@ -196,7 +203,7 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
       otherSense.disabled = true;
       otherSense.textContent = t('searchingOtherSense');
       send('otherSense', {termId: term.id})
-        .then((fresh) => renderResultInto(body, fresh, {searchedWord, onSaved, onError}))
+        .then((fresh) => renderResultInto(body, fresh, {searchedWord, noContext, onSaved, onError}))
         .catch((error) => onError && onError(error.message));
     });
   }
