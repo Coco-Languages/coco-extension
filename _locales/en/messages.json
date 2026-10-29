@@ -130,9 +130,6 @@
   "verdictLater": {
     "message": "Better for later"
   },
-  "verdictNoCard": {
-    "message": "No card needed"
-  },
   "kindGap": {
     "message": "Gap in your map"
   },
@@ -192,8 +189,23 @@
   "savedToDeck": {
     "message": "Card created in your deck"
   },
+  "understoodAlmostAll": {
+    "message": "almost all natives understand it"
+  },
+  "understoodMany": {
+    "message": "many natives understand it, not all"
+  },
+  "understoodFew": {
+    "message": "few natives understand it"
+  },
+  "baseMeaning": {
+    "message": "Comes from"
+  },
+  "baseConnection": {
+    "message": "The connection"
+  },
   "inContext": {
-    "message": "In this context"
+    "message": "In this sentence"
   },
   "examples": {
     "message": "Examples"

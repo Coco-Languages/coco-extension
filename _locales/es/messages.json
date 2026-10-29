@@ -130,9 +130,6 @@
   "verdictLater": {
     "message": "Mejor para después"
   },
-  "verdictNoCard": {
-    "message": "No necesita carta"
-  },
   "kindGap": {
     "message": "Hueco en tu mapa"
   },
@@ -192,8 +189,23 @@
   "savedToDeck": {
     "message": "Carta creada en tu mazo"
   },
+  "understoodAlmostAll": {
+    "message": "lo entienden casi todos los nativos"
+  },
+  "understoodMany": {
+    "message": "lo entienden muchos nativos, no todos"
+  },
+  "understoodFew": {
+    "message": "pocos nativos lo entienden"
+  },
+  "baseMeaning": {
+    "message": "Viene de"
+  },
+  "baseConnection": {
+    "message": "La conexión"
+  },
   "inContext": {
-    "message": "En este contexto"
+    "message": "En esta oración"
   },
   "examples": {
     "message": "Ejemplos"
