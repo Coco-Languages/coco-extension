@@ -201,6 +201,14 @@
   "understoodFew": {
     "message": "few natives understand it"
   },
+  "understoodAlmostAllInRegion": {
+    "message": "almost everyone in $region$ understands it",
+    "placeholders": {
+      "region": {
+        "content": "$1"
+      }
+    }
+  },
   "understoodManyInRegion": {
     "message": "in $region$, not everyone understands it",
     "placeholders": {
