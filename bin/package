@@ -1,0 +1,15 @@
+#!/bin/bash -e
+# Empaqueta la extensión para la Chrome Web Store: revisa la sintaxis y arma
+# coco-capture-<version>.zip en la carpeta de arriba (fuera del repo), solo con lo que la
+# extensión usa (sin .git, README, CLAUDE.md). Después: subir el zip en el dashboard.
+cd "$(dirname "$0")/.."
+
+for f in background.js content.js render.js popup.js; do node --check "$f"; done
+
+version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' manifest.json)
+zip_path="../coco-capture-$version.zip"
+rm -f "$zip_path"
+zip -qr -X "$zip_path" manifest.json background.js content.js render.js popup.js popup.html _locales -x '*.DS_Store'
+
+echo "Listo: $(cd .. && pwd)/coco-capture-$version.zip"
+echo "¿Ya subiste la versión $version? Si sí, sube \"version\" en manifest.json antes de empaquetar."
