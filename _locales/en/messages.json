@@ -177,6 +177,9 @@
   "viewNative": {
     "message": "Native"
   },
+  "viewBoth": {
+    "message": "Both"
+  },
   "openInCoco": {
     "message": "Open in Coco ↗"
   },
@@ -224,6 +227,12 @@
   },
   "searching": {
     "message": "Searching…"
+  },
+  "nuanceComing": {
+    "message": "The nuance is on its way…"
+  },
+  "noContext": {
+    "message": "Without a sentence there's no telling which sense you mean: it may not be this one. For another, search with the sentence where you saw it."
   },
   "tabMeaning": {
     "message": "What does it mean?"

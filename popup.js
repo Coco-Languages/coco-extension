@@ -97,13 +97,14 @@ $('search-form').addEventListener('submit', (event) => {
   $('search').disabled = true;
 
   // sin URL: lo que se busca aquí no viene de una página
-  send('search', {word, context: $('context').value.trim(), mode})
-    .then((data) => {
-      renderResultInto(result, data, {
-        searchedWord: word,
-        onError: (message) => (result.innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`),
-      });
-    })
+  const context = $('context').value.trim();
+  const show = (data) => renderResultInto(result, data, {
+    searchedWord: word,
+    noContext: !context,
+    onError: (message) => (result.innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`),
+  });
+  searchStreaming({word, context, mode}, show)
+    .then(show)
     .catch((error) => {
       result.innerHTML = `<div class="coco-error">${escapeHtml(error.message)}</div>`;
       // sesión caducada o inexistente: de vuelta al login en vez de dejar un buscador que no sirve
