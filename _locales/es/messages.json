@@ -196,13 +196,21 @@
     "message": "lo entienden casi todos los nativos"
   },
   "understoodMany": {
-    "message": "lo entienden muchos nativos, no todos"
+    "message": "lo entiende la mayoría de los nativos, no todos"
   },
   "understoodFew": {
     "message": "pocos nativos lo entienden"
   },
-  "understoodManyOutside": {
-    "message": "fuera de $region$, no todos lo entienden",
+  "understoodAlmostAllInRegion": {
+    "message": "en $region$, casi todos lo entienden",
+    "placeholders": {
+      "region": {
+        "content": "$1"
+      }
+    }
+  },
+  "understoodManyInRegion": {
+    "message": "en $region$, lo entiende la mayoría, no todos",
     "placeholders": {
       "region": {
         "content": "$1",
@@ -210,8 +218,8 @@
       }
     }
   },
-  "understoodFewOutside": {
-    "message": "fuera de $region$, casi nadie lo entiende",
+  "understoodFewInRegion": {
+    "message": "en $region$, pocos lo entienden",
     "placeholders": {
       "region": {
         "content": "$1",
