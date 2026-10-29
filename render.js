@@ -8,7 +8,7 @@ function t(key, substitutions) {
   return chrome.i18n.getMessage(key, substitutions) || key;
 }
 
-// Espejo de las bandas del prompt (app/services/ai_dictionary.rb, punto 9) y de DictionaryHelper
+// Espejo de las bandas del prompt (app/services/ai_dictionary.rb, punto 7) y de DictionaryHelper
 // en la app: [etiqueta, rango, tooltip]. La etiqueta es de frecuencia, no de importancia. El tooltip
 // traduce la banda a "¿por qué me importa?" (curva de rendimiento decreciente: las primeras bandas
 // valen muchísimo, las últimas casi nada).
@@ -26,14 +26,18 @@ function bandTier(level) {
   return 'rare';
 }
 
-// Etiquetas de uso (punto 12 del prompt), espejo de UsageTags.jsx de la webapp. Vulgar y ofensivo
+// Etiquetas de uso (punto 10 del prompt), espejo de UsageTags.jsx de la webapp. Vulgar y ofensivo
 // van en rojo: son advertencias antes de usar el término.
 const REGISTER_KEY = {
   colloquial: 'registerColloquial', slang: 'registerSlang', vulgar: 'registerVulgar', offensive: 'registerOffensive',
   formal: 'registerFormal', literary: 'registerLiterary', technical: 'registerTechnical',
 };
 
-const VERDICT_KEY = {deck_now: 'verdictDeckNow', later: 'verdictLater', no_card: 'verdictNoCard'};
+// Cuántos nativos entienden la acepción (no es frecuencia). Espejo de DictionaryHelper#understood_by_label:
+// "muchos" o "pocos" siempre; "casi todos", solo si la acepción no es común.
+const UNDERSTOOD_KEY = {almost_all: 'understoodAlmostAll', many: 'understoodMany', few: 'understoodFew'};
+
+const VERDICT_KEY = {deck_now: 'verdictDeckNow', later: 'verdictLater'};
 // "Al mazo ya" tiene dos casos y la etiqueta dice cuál (espejo de DictionaryHelper#verdict_label).
 const DECK_NOW_KIND_KEY = {gap: 'kindGap', next_level: 'kindNextLevel'};
 
@@ -66,10 +70,14 @@ function renderResultInto(body, data, {searchedWord, onSaved, onError}) {
   const examples = (sense && sense.examples) || [];
 
   // Si el modelo analizó otra unidad (clic en "onda" dentro de "qué onda"), se dice aquí:
-  // lo que se va a guardar es la locución, no lo que se seleccionó.
-  const unit = term.term && term.term.toLowerCase() !== String(searchedWord || '').toLowerCase()
-    ? `<div class="coco-notice">${t('analyzing', `<b>${escapeHtml(term.term)}</b>`)}</div>`
-    : '';
+  // lo que se va a guardar es la locución, no lo que se seleccionó. Si es una forma de un lema
+  // ("corriste" → "correr"), la entrada es el lema con la forma entre paréntesis, como en la app:
+  // "correr (corriste)" (_term_head en Coco-Languages/coco).
+  const differs = term.term && term.term.toLowerCase() !== String(searchedWord || '').trim().toLowerCase();
+  const form = term.form || String(searchedWord || '').trim();
+  const unit = !differs ? ''
+    : response.analyzed_unit ? `<div class="coco-notice">${t('analyzing', `<b>${escapeHtml(term.term)}</b>`)}</div>`
+    : `<div class="coco-headword">${escapeHtml(term.term)} <span class="coco-headword-form">(${escapeHtml(form)})</span></div>`;
 
   // ¿Qué tan común? ¿Vale mi tiempo ahora? El veredicto lo calcula el backend (CaptureVerdict)
   // cruzando la banda de frecuencia con tu nivel; aquí solo se pinta.
@@ -223,13 +231,23 @@ function renderDetails(response, view) {
   const fallback = view === 'native' ? target : native;
   const pick = (field) => v[field] || fallback[field];
   const examples = target.example_sentences || native.example_sentences || [];
+  const commonality = target.commonality || native.commonality;
+  const understood = UNDERSTOOD_KEY[response.understood_by]
+    && !(response.understood_by === 'almost_all' && ['muy común', 'común'].includes(commonality))
+    ? `<span class="coco-chip coco-chip--understood-${response.understood_by}">${t(UNDERSTOOD_KEY[response.understood_by])}</span>`
+    : '';
 
   return `
     <p class="coco-meaning">${escapeHtml(pick('primary_meaning') || '')}</p>
+    ${pick('base_meaning') ? `
+      <div class="coco-label">${t('baseMeaning')}</div>
+      <p class="coco-muted">${escapeHtml(pick('base_meaning'))}</p>${pick('base_connection') ? `
+      <div class="coco-label">${t('baseConnection')}</div>
+      <p class="coco-muted">${escapeHtml(pick('base_connection'))}</p>` : ''}` : ''}
     ${pick('contextual_meaning') ? `
       <div class="coco-label">${t('inContext')}</div>
-      <p>${escapeHtml(pick('contextual_meaning'))}</p>
-      ${pick('relation_to_primary') ? `<p class="coco-muted">${escapeHtml(pick('relation_to_primary'))}</p>` : ''}` : ''}
+      <p>${escapeHtml(pick('contextual_meaning'))}</p>` : ''}
+    ${understood ? `<div class="coco-usage">${understood}</div>` : ''}
     ${examples.length ? `
       <div class="coco-label">${t('examples')}</div>
       <ul class="coco-examples">${examples.map((ex) => `
@@ -280,6 +298,8 @@ const CSS = `
 }
 .coco-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .coco-term { font-weight: 700; font-size: 15px; }
+.coco-headword { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+.coco-headword-form { font-weight: 400; color: #9aa4b2; }
 .coco-close { background: none; border: 0; color: #9aa4b2; font-size: 18px; cursor: pointer; line-height: 1; }
 .coco-lang {
   margin-left: auto; background: #2b3140; color: #9aa4b2; border: 0; border-radius: 999px;
@@ -312,9 +332,11 @@ const CSS = `
 .coco-chip--band-top2000 { background: rgba(18,184,134,.14); color: #96f2d7; }
 .coco-chip--band-top5000, .coco-chip--later { background: rgba(252,199,40,.2); color: #fcc728; }
 .coco-chip--band-rare { background: rgba(247,103,7,.18); color: #ff8a4c; }
-.coco-chip--no_card { background: rgba(137,141,146,.18); color: #adb5bd; }
 .coco-usage { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .coco-chip--warning { background: rgba(250,82,82,.18); color: #ff8787; }
+.coco-chip--understood-almost_all { background: rgba(18,184,134,.18); color: #38d9a9; }
+.coco-chip--understood-many { background: rgba(252,199,40,.2); color: #fcc728; }
+.coco-chip--understood-few { background: rgba(250,82,82,.18); color: #ff8787; }
 .coco-reason { color: #9aa4b2; font-size: 12px; margin-top: 4px; }
 .coco-saved { color: #12b886; font-size: 13px; font-weight: 600; }
 .coco-link { display: inline-block; margin-top: 10px; color: #9aa4b2; font-size: 12px; }
