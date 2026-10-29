@@ -34,8 +34,9 @@ const REGISTER_KEY = {
 };
 
 // Cuántos nativos entienden la acepción (no es frecuencia). Espejo de DictionaryHelper#understood_by_label:
-// "muchos" o "pocos" siempre (con región, "fuera de México…"); "casi todos", solo si se sabe que la
-// acepción no es común (sin la definición, como en la cabeza, no se muestra). Lo pinta understoodChip.
+// "muchos" o "pocos" siempre; "casi todos", solo si se sabe que la acepción no es común (sin la
+// definición, como en la cabeza, no se muestra). Con región se mide entre los nativos de esa región
+// ("en México, no todos lo entienden") y "casi todos" allí no lleva chip. Lo pinta understoodChip.
 const UNDERSTOOD_KEY = {almost_all: 'understoodAlmostAll', many: 'understoodMany', few: 'understoodFew'};
 
 const VERDICT_KEY = {deck_now: 'verdictDeckNow', later: 'verdictLater'};
@@ -310,17 +311,17 @@ function renderDetails(response, view) {
 }
 
 // Cuántos nativos lo entienden, con las demás etiquetas de uso (espejo de understood_by_label en
-// DictionaryHelper). Con región, "muchos/pocos" es en todo el idioma, pero allí lo entienden todos
-// ("pedo" en México): la etiqueta habla de fuera de la región. "Casi todos" solo si no es común, y
-// sin la definición (la cabeza que llega primero) no se sabe: espera.
+// DictionaryHelper). Con región, la IA lo mide entre los nativos de esa región: "en México, no todos
+// lo entienden"; "casi todos" allí no lleva chip (el de la región ya dice que fuera se conoce menos).
+// Sin región, "casi todos" solo si no es común, y sin la definición (la cabeza) no se sabe: espera.
 function understoodChip(response, region) {
   const value = response.understood_by;
   if (!UNDERSTOOD_KEY[value]) return '';
   const meaning = response.meaning || {};
   const commonality = (meaning.target_language_version || {}).commonality || (meaning.native_language_version || {}).commonality;
-  if (value === 'almost_all' && (!commonality || ['muy común', 'común'].includes(commonality))) return '';
-  const label = region && value !== 'almost_all'
-    ? t(value === 'many' ? 'understoodManyOutside' : 'understoodFewOutside', region)
+  if (value === 'almost_all' && (region || !commonality || ['muy común', 'común'].includes(commonality))) return '';
+  const label = region
+    ? t(value === 'many' ? 'understoodManyInRegion' : 'understoodFewInRegion', region)
     : t(UNDERSTOOD_KEY[value]);
   return `<span class="coco-chip coco-chip--understood-${value}">${escapeHtml(label)}</span>`;
 }

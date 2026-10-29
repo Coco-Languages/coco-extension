@@ -201,8 +201,8 @@
   "understoodFew": {
     "message": "few natives understand it"
   },
-  "understoodManyOutside": {
-    "message": "outside $region$, not everyone understands it",
+  "understoodManyInRegion": {
+    "message": "in $region$, not everyone understands it",
     "placeholders": {
       "region": {
         "content": "$1",
@@ -210,8 +210,8 @@
       }
     }
   },
-  "understoodFewOutside": {
-    "message": "barely understood outside $region$",
+  "understoodFewInRegion": {
+    "message": "few in $region$ understand it",
     "placeholders": {
       "region": {
         "content": "$1",
