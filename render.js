@@ -149,7 +149,8 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
     ...registers.filter((r) => REGISTER_KEY[r]).map((r) =>
       `<span class="coco-chip ${['vulgar', 'offensive'].includes(r) ? 'coco-chip--warning' : ''}">${t(REGISTER_KEY[r])}</span>`),
     term.region ? `<span class="coco-chip">${escapeHtml(term.region)}</span>` : '',
-    understoodChip(response, term.region || response.region),
+    // en "¿cómo digo?" la cabeza es una palabra de tu idioma: ahí no va
+    response.detected_case === 'native_language' ? '' : understoodChip(response, term.region || response.region),
   ].join('');
 
   const head = `
