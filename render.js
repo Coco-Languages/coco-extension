@@ -98,9 +98,13 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
   // y lo que quiere decir esa forma aquí: "ir (fui · I went)"; el gloss es del lema
   const formTranslation = term.form ? term.form_translation : response.form_translation;
   const formText = formTranslation ? `${form} · ${formTranslation}` : form;
-  const unit = !differs ? ''
-    : response.analyzed_unit ? `<div class="coco-notice">${t('analyzing', `<b>${escapeHtml(term.term)}</b>`)}</div>`
-    : `<div class="coco-headword">${escapeHtml(term.term)} <span class="coco-headword-form">(${escapeHtml(formText)})</span></div>`;
+  // la palabra va siempre arriba, como en la app; la forma entre paréntesis solo si difiere
+  const headword = term.term
+    ? `<div class="coco-headword">${escapeHtml(term.term)}${differs && !response.analyzed_unit
+      ? ` <span class="coco-headword-form">(${escapeHtml(formText)})</span>` : ''}</div>`
+    : '';
+  const unit = differs && response.analyzed_unit
+    ? `<div class="coco-notice">${t('analyzing', `<b>${escapeHtml(term.term)}</b>`)}</div>` : '';
   // Sin oración la IA da el sentido más común (o cae en tu entrada de antes): puede no ser el buscado.
   // Espejo de app/views/dictionary/_no_context_note.html.erb en Coco-Languages/coco.
   const noContextNote = noContext && response.detected_case === 'target_language'
@@ -114,10 +118,12 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
   const levelChip = level
     ? `<span class="coco-chip coco-chip--level ${rec.verdict ? '' : `coco-chip--band-${bandTier(term.frequency_level)}`}" tabindex="0" data-tip="${escapeHtml(`${t('levelTip', String(term.frequency_level))}\n${level[2]}`)}">${level[0]} · ${level[1]}<span class="coco-tip-icon">ⓘ</span></span>`
     : '';
+  // la razón va en el tooltip del chip (el chip ya la dice en corto); sin veredicto, la razón es
+  // lo que hay que hacer ("Fija tu nivel…") y esa sí se ve. Igual que _level_badge en la app.
   const verdictChip = rec.verdict
-    ? `<span class="coco-chip coco-chip--${rec.verdict}" title="${escapeHtml(rec.reason || '')}">${verdictLabel(rec)}</span>`
+    ? `<span class="coco-chip coco-chip--verdict coco-chip--${rec.verdict}" tabindex="0" data-tip="${escapeHtml(rec.reason || '')}">${verdictLabel(rec)}</span>`
     : '';
-  const reason = rec.reason ? `<div class="coco-reason">${escapeHtml(rec.reason)}</div>` : '';
+  const reason = rec.reason && !rec.verdict ? `<div class="coco-reason">${escapeHtml(rec.reason)}</div>` : '';
   // el botón que el veredicto recomienda va resaltado; el otro queda disponible
   const primary = rec.verdict === 'deck_now' ? 'deck' : 'list';
 
@@ -146,6 +152,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
   ].join('');
 
   const head = `
+    ${headword}
     ${unit}
     ${noContextNote}
     <div class="coco-gloss">
@@ -155,6 +162,10 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
     </div>
     ${levelChip || verdictChip || noBandChip ? `<div class="coco-chips">${levelChip}${noBandChip}${verdictChip}</div>` : ''}
     ${reason}`;
+  // la definición se pliega (lo primero es el vistazo), salvo en "¿cómo digo?" y otros casos donde
+  // lo de adentro ES la respuesta. Igual que terms/show en la app.
+  const openDetails = response.detected_case !== 'target_language';
+
   if (data.partial) {
     body.innerHTML = `${head}<div class="coco-loading coco-nuance">${t('nuanceComing')}</div>`;
     return;
@@ -172,11 +183,12 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
              : `<button class="coco-btn ${primary === 'list' ? 'coco-btn--primary' : ''}" data-action="list">${t('toList')}</button>`}`}
     </div>
     ${hasDetails(response) || examples.length ? `
-      <button class="coco-more" type="button" aria-expanded="false">${t('showDefinition')}</button>
-      <div class="coco-details" hidden>
+      <button class="coco-more" type="button" aria-expanded="${openDetails}">${t(openDetails ? 'hideDefinition' : 'showDefinition')}</button>
+      <div class="coco-details" ${openDetails ? '' : 'hidden'}>
         <div class="coco-langs">
           <button class="coco-lang-btn coco-lang-btn--active" type="button" data-view="target">${t('viewTarget')}</button>
           <button class="coco-lang-btn" type="button" data-view="native">${t('viewNative')}</button>
+          <button class="coco-lang-btn" type="button" data-view="both">${t('viewBoth')}</button>
         </div>
         <div class="coco-details-body">${renderDetails(response, 'target')}</div>
         ${renderExamples(examples)}
@@ -255,7 +267,9 @@ function renderDetails(response, view) {
       <li>
         <div class="coco-option-phrase">${escapeHtml(op.target_phrase)}</div>
         <div class="coco-muted">${escapeHtml(op.native_translation)}</div>
-        <div class="coco-note">${escapeHtml(view === 'native' ? op.usage_note_native_lang : op.usage_note_target_lang)}</div>
+        <div class="coco-note">${view === 'both'
+          ? `${escapeHtml(op.usage_note_target_lang)}<br><span class="coco-muted">${escapeHtml(op.usage_note_native_lang)}</span>`
+          : escapeHtml(view === 'native' ? op.usage_note_native_lang : op.usage_note_target_lang)}</div>
       </li>`).join('')}</ol>`;
   }
   if (response.detected_case === 'other_language') {
@@ -267,7 +281,11 @@ function renderDetails(response, view) {
   const native = meaning.native_language_version || {};
   const v = view === 'native' ? native : target;
   const fallback = view === 'native' ? target : native;
-  const pick = (field) => v[field] || fallback[field];
+  // "ambos" (como la app): el idioma meta y debajo, atenuado, el nativo
+  const pick = (field) => view === 'both'
+    ? [target[field], native[field]].filter(Boolean).map(escapeHtml).join('<br><span class="coco-muted">') +
+      (target[field] && native[field] ? '</span>' : '')
+    : escapeHtml(v[field] || fallback[field] || '');
   const examples = target.example_sentences || native.example_sentences || [];
   const commonality = target.commonality || native.commonality;
   const understood = UNDERSTOOD_KEY[response.understood_by]
@@ -276,15 +294,15 @@ function renderDetails(response, view) {
     : '';
 
   return `
-    <p class="coco-meaning">${escapeHtml(pick('primary_meaning') || '')}</p>
+    <p class="coco-meaning">${pick('primary_meaning')}</p>
     ${pick('base_meaning') ? `
       <div class="coco-label">${t('baseMeaning')}</div>
-      <p class="coco-muted">${escapeHtml(pick('base_meaning'))}</p>${pick('base_connection') ? `
+      <p class="coco-muted">${pick('base_meaning')}</p>${pick('base_connection') ? `
       <div class="coco-label">${t('baseConnection')}</div>
-      <p class="coco-muted">${escapeHtml(pick('base_connection'))}</p>` : ''}` : ''}
+      <p class="coco-muted">${pick('base_connection')}</p>` : ''}` : ''}
     ${pick('contextual_meaning') ? `
       <div class="coco-label">${t('inContext')}</div>
-      <p>${escapeHtml(pick('contextual_meaning'))}</p>` : ''}
+      <p>${pick('contextual_meaning')}</p>` : ''}
     ${understood ? `<div class="coco-usage">${understood}</div>` : ''}
     ${examples.length ? `
       <div class="coco-label">${t('examples')}</div>
@@ -336,7 +354,7 @@ const CSS = `
 }
 .coco-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .coco-term { font-weight: 700; font-size: 15px; }
-.coco-headword { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+.coco-headword { font-weight: 700; font-size: 18px; margin-bottom: 4px; }
 .coco-headword-form { font-weight: 400; color: #9aa4b2; }
 .coco-close { background: none; border: 0; color: #9aa4b2; font-size: 18px; cursor: pointer; line-height: 1; }
 .coco-lang {
@@ -349,7 +367,7 @@ const CSS = `
 @keyframes coco-pulse { 50% { opacity: 0.4; } }
 .coco-error { color: #ffa8a8; }
 .coco-notice { font-size: 12px; color: #9aa4b2; margin-bottom: 6px; }
-.coco-translation { font-weight: 600; }
+.coco-translation { font-weight: 600; font-size: 15px; }
 .coco-disambiguator { color: #9aa4b2; font-size: 13px; }
 .coco-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .coco-btn {
@@ -362,7 +380,9 @@ const CSS = `
 .coco-chip { background: rgba(137,141,146,.15); color: #ced4da; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; }
 .coco-chip--level { position: relative; cursor: help; outline: none; }
 .coco-tip-icon { margin-left: 5px; opacity: .7; font-weight: 400; }
-.coco-chip--level:hover::after, .coco-chip--level:focus::after {
+.coco-chip--verdict { position: relative; cursor: help; outline: none; }
+.coco-chip--level:hover::after, .coco-chip--level:focus::after,
+.coco-chip--verdict[data-tip]:hover::after, .coco-chip--verdict[data-tip]:focus::after {
   content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: 240px;
   padding: 8px 10px; border-radius: 8px; background: #12161d; border: 1px solid #2b3140;
   box-shadow: 0 6px 18px rgba(0,0,0,.4); color: #f2f4f7; font-size: 12px; font-weight: 400;

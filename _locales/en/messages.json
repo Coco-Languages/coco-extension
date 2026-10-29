@@ -177,6 +177,9 @@
   "viewNative": {
     "message": "Native"
   },
+  "viewBoth": {
+    "message": "Both"
+  },
   "openInCoco": {
     "message": "Open in Coco ↗"
   },
