@@ -196,10 +196,36 @@
     "message": "presque tous les natifs le comprennent"
   },
   "understoodMany": {
-    "message": "beaucoup de natifs le comprennent, pas tous"
+    "message": "la plupart des natifs le comprennent, pas tous"
   },
   "understoodFew": {
     "message": "peu de natifs le comprennent"
+  },
+  "understoodAlmostAllInRegion": {
+    "message": "$region$ : presque tout le monde le comprend",
+    "placeholders": {
+      "region": {
+        "content": "$1"
+      }
+    }
+  },
+  "understoodManyInRegion": {
+    "message": "$region$ : la plupart le comprennent, pas tous",
+    "placeholders": {
+      "region": {
+        "content": "$1",
+        "example": "México"
+      }
+    }
+  },
+  "understoodFewInRegion": {
+    "message": "$region$ : peu le comprennent",
+    "placeholders": {
+      "region": {
+        "content": "$1",
+        "example": "México"
+      }
+    }
   },
   "baseMeaning": {
     "message": "Vient de"

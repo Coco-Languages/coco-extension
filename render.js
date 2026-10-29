@@ -34,7 +34,9 @@ const REGISTER_KEY = {
 };
 
 // Cuántos nativos entienden la acepción (no es frecuencia). Espejo de DictionaryHelper#understood_by_label:
-// "muchos" o "pocos" siempre; "casi todos", solo si la acepción no es común.
+// "muchos" o "pocos" siempre; "casi todos", solo si se sabe que la acepción no es común (sin la
+// definición, como en la cabeza, no se muestra). Con región se mide entre los nativos de esa región
+// ("en México, lo entiende la mayoría, no todos") y "casi todos" allí no lleva chip. Lo pinta understoodChip.
 const UNDERSTOOD_KEY = {almost_all: 'understoodAlmostAll', many: 'understoodMany', few: 'understoodFew'};
 
 const VERDICT_KEY = {deck_now: 'verdictDeckNow', later: 'verdictLater'};
@@ -149,6 +151,8 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
     ...registers.filter((r) => REGISTER_KEY[r]).map((r) =>
       `<span class="coco-chip ${['vulgar', 'offensive'].includes(r) ? 'coco-chip--warning' : ''}">${t(REGISTER_KEY[r])}</span>`),
     term.region ? `<span class="coco-chip">${escapeHtml(term.region)}</span>` : '',
+    // en "¿cómo digo?" la cabeza es una palabra de tu idioma: ahí no va
+    response.detected_case === 'native_language' ? '' : understoodChip(response, term.region || response.region),
   ].join('');
 
   const head = `
@@ -287,11 +291,6 @@ function renderDetails(response, view) {
       (target[field] && native[field] ? '</span>' : '')
     : escapeHtml(v[field] || fallback[field] || '');
   const examples = target.example_sentences || native.example_sentences || [];
-  const commonality = target.commonality || native.commonality;
-  const understood = UNDERSTOOD_KEY[response.understood_by]
-    && !(response.understood_by === 'almost_all' && ['muy común', 'común'].includes(commonality))
-    ? `<span class="coco-chip coco-chip--understood-${response.understood_by}">${t(UNDERSTOOD_KEY[response.understood_by])}</span>`
-    : '';
 
   return `
     <p class="coco-meaning">${pick('primary_meaning')}</p>
@@ -303,13 +302,26 @@ function renderDetails(response, view) {
     ${pick('contextual_meaning') ? `
       <div class="coco-label">${t('inContext')}</div>
       <p>${pick('contextual_meaning')}</p>` : ''}
-    ${understood ? `<div class="coco-usage">${understood}</div>` : ''}
     ${examples.length ? `
       <div class="coco-label">${t('examples')}</div>
       <ul class="coco-examples">${examples.map((ex) => `
         <li><div>${escapeHtml(ex.sentence)}</div><div class="coco-muted">${escapeHtml(ex.translation)}</div></li>`).join('')}
       </ul>` : ''}
   `;
+}
+
+// Cuántos nativos lo entienden, con las demás etiquetas de uso (espejo de understood_by_label en
+// DictionaryHelper). Con región, la IA lo mide entre los nativos de esa región: "en México, no todos
+// lo entienden". "Casi todos", con o sin región, solo si no es común (una rara que todos entienden),
+// y sin la definición (la cabeza) no se sabe: espera.
+function understoodChip(response, region) {
+  const value = response.understood_by;
+  if (!UNDERSTOOD_KEY[value]) return '';
+  const meaning = response.meaning || {};
+  const commonality = (meaning.target_language_version || {}).commonality || (meaning.native_language_version || {}).commonality;
+  if (value === 'almost_all' && (!commonality || ['muy común', 'común'].includes(commonality))) return '';
+  const label = region ? t(`${UNDERSTOOD_KEY[value]}InRegion`, region) : t(UNDERSTOOD_KEY[value]);
+  return `<span class="coco-chip coco-chip--understood-${value}">${escapeHtml(label)}</span>`;
 }
 
 // Otras oraciones reales donde se buscó esta misma acepción (las tuyas y las de páginas públicas).
