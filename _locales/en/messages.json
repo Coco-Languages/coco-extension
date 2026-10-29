@@ -201,6 +201,24 @@
   "understoodFew": {
     "message": "few natives understand it"
   },
+  "understoodManyOutside": {
+    "message": "outside $region$, not everyone understands it",
+    "placeholders": {
+      "region": {
+        "content": "$1",
+        "example": "México"
+      }
+    }
+  },
+  "understoodFewOutside": {
+    "message": "barely understood outside $region$",
+    "placeholders": {
+      "region": {
+        "content": "$1",
+        "example": "México"
+      }
+    }
+  },
   "baseMeaning": {
     "message": "Comes from"
   },

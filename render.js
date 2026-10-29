@@ -149,6 +149,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
     ...registers.filter((r) => REGISTER_KEY[r]).map((r) =>
       `<span class="coco-chip ${['vulgar', 'offensive'].includes(r) ? 'coco-chip--warning' : ''}">${t(REGISTER_KEY[r])}</span>`),
     term.region ? `<span class="coco-chip">${escapeHtml(term.region)}</span>` : '',
+    understoodChip(response, term.region || response.region),
   ].join('');
 
   const head = `
@@ -287,11 +288,6 @@ function renderDetails(response, view) {
       (target[field] && native[field] ? '</span>' : '')
     : escapeHtml(v[field] || fallback[field] || '');
   const examples = target.example_sentences || native.example_sentences || [];
-  const commonality = target.commonality || native.commonality;
-  const understood = UNDERSTOOD_KEY[response.understood_by]
-    && !(response.understood_by === 'almost_all' && ['muy común', 'común'].includes(commonality))
-    ? `<span class="coco-chip coco-chip--understood-${response.understood_by}">${t(UNDERSTOOD_KEY[response.understood_by])}</span>`
-    : '';
 
   return `
     <p class="coco-meaning">${pick('primary_meaning')}</p>
@@ -303,13 +299,28 @@ function renderDetails(response, view) {
     ${pick('contextual_meaning') ? `
       <div class="coco-label">${t('inContext')}</div>
       <p>${pick('contextual_meaning')}</p>` : ''}
-    ${understood ? `<div class="coco-usage">${understood}</div>` : ''}
     ${examples.length ? `
       <div class="coco-label">${t('examples')}</div>
       <ul class="coco-examples">${examples.map((ex) => `
         <li><div>${escapeHtml(ex.sentence)}</div><div class="coco-muted">${escapeHtml(ex.translation)}</div></li>`).join('')}
       </ul>` : ''}
   `;
+}
+
+// Cuántos nativos lo entienden, con las demás etiquetas de uso (espejo de understood_by_label en
+// DictionaryHelper). Con región, "muchos/pocos" es en todo el idioma, pero allí lo entienden todos
+// ("pedo" en México): la etiqueta habla de fuera de la región. "Casi todos" solo si no es común, y
+// sin la definición (la cabeza que llega primero) no se sabe: espera.
+function understoodChip(response, region) {
+  const value = response.understood_by;
+  if (!UNDERSTOOD_KEY[value]) return '';
+  const meaning = response.meaning || {};
+  const commonality = (meaning.target_language_version || {}).commonality || (meaning.native_language_version || {}).commonality;
+  if (value === 'almost_all' && (!commonality || ['muy común', 'común'].includes(commonality))) return '';
+  const label = region && value !== 'almost_all'
+    ? t(value === 'many' ? 'understoodManyOutside' : 'understoodFewOutside', region)
+    : t(UNDERSTOOD_KEY[value]);
+  return `<span class="coco-chip coco-chip--understood-${value}">${escapeHtml(label)}</span>`;
 }
 
 // Otras oraciones reales donde se buscó esta misma acepción (las tuyas y las de páginas públicas).
