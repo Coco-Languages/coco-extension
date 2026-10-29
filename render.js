@@ -95,9 +95,12 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
   // "correr (corriste)" (_term_head en Coco-Languages/coco).
   const differs = term.term && term.term.toLowerCase() !== String(searchedWord || '').trim().toLowerCase();
   const form = term.form || String(searchedWord || '').trim();
+  // y lo que quiere decir esa forma aquí: "ir (fui · I went)"; el gloss es del lema
+  const formTranslation = term.form ? term.form_translation : response.form_translation;
+  const formText = formTranslation ? `${form} · ${formTranslation}` : form;
   const unit = !differs ? ''
     : response.analyzed_unit ? `<div class="coco-notice">${t('analyzing', `<b>${escapeHtml(term.term)}</b>`)}</div>`
-    : `<div class="coco-headword">${escapeHtml(term.term)} <span class="coco-headword-form">(${escapeHtml(form)})</span></div>`;
+    : `<div class="coco-headword">${escapeHtml(term.term)} <span class="coco-headword-form">(${escapeHtml(formText)})</span></div>`;
   // Sin oración la IA da el sentido más común (o cae en tu entrada de antes): puede no ser el buscado.
   // Espejo de app/views/dictionary/_no_context_note.html.erb en Coco-Languages/coco.
   const noContextNote = noContext && response.detected_case === 'target_language'
@@ -133,10 +136,12 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
     on_list: t('alreadyOnList'),
   }[term.state];
 
+  // todos los registros ("no mames": vulgar, slang), la advertencia más importante primero;
+  // servidores viejos mandan solo `register`
+  const registers = term.registers || (term.register ? [term.register] : []);
   const usage = [
-    REGISTER_KEY[term.register]
-      ? `<span class="coco-chip ${['vulgar', 'offensive'].includes(term.register) ? 'coco-chip--warning' : ''}">${t(REGISTER_KEY[term.register])}</span>`
-      : '',
+    ...registers.filter((r) => REGISTER_KEY[r]).map((r) =>
+      `<span class="coco-chip ${['vulgar', 'offensive'].includes(r) ? 'coco-chip--warning' : ''}">${t(REGISTER_KEY[r])}</span>`),
     term.region ? `<span class="coco-chip">${escapeHtml(term.region)}</span>` : '',
   ].join('');
 
