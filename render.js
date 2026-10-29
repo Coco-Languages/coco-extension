@@ -34,7 +34,8 @@ const REGISTER_KEY = {
 };
 
 // Cuántos nativos entienden la acepción (no es frecuencia). Espejo de DictionaryHelper#understood_by_label:
-// "muchos" o "pocos" siempre; "casi todos", solo si la acepción no es común.
+// "muchos" o "pocos" siempre (con región, "fuera de México…"); "casi todos", solo si se sabe que la
+// acepción no es común (sin la definición, como en la cabeza, no se muestra). Lo pinta understoodChip.
 const UNDERSTOOD_KEY = {almost_all: 'understoodAlmostAll', many: 'understoodMany', few: 'understoodFew'};
 
 const VERDICT_KEY = {deck_now: 'verdictDeckNow', later: 'verdictLater'};
