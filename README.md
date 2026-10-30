@@ -43,6 +43,7 @@ y recarga la pestaña donde estés probando.
 | A mi lista | `PUT /api/v1/captured_terms/:id/add_to_list` |
 | ¿No es este sentido? | `POST /api/v1/captured_terms/:id/other_sense` (solo la app nueva, `Coco-Languages/coco`) |
 | Al mazo | `GET /api/v1/captured_terms/:id/flashcard_candidates` + `POST /api/v1/flashcards` |
+| ¿Algo raro? | `POST /api/v1/reports` (`captured_term_id`, `note`; guarda un `Report`, se revisa en `/admin/busquedas` de `coco`) |
 | Login | `POST /login` (el JWT vuelve en el header `authorization`) |
 | Idiomas | `GET /api/v1/my_languages` |
 

@@ -197,7 +197,14 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
         <div class="coco-details-body">${renderDetails(response, 'target')}</div>
         ${renderExamples(examples)}
       </div>` : ''}
-    <a class="coco-link" target="_blank" rel="noreferrer">${t('openInCoco')}</a>
+    <div class="coco-foot">
+      <a class="coco-link" target="_blank" rel="noreferrer">${t('openInCoco')}</a>
+      <button class="coco-report-open" type="button">${t('reportOpen')}</button>
+    </div>
+    <div class="coco-report" hidden>
+      <textarea class="coco-report-note" rows="2" placeholder="${escapeHtml(t('reportPlaceholder'))}"></textarea>
+      <button class="coco-btn" type="button" data-report-send>${t('reportSend')}</button>
+    </div>
   `;
 
   // "Ver definición completa": se despliega aquí mismo. El popover sigue mínimo por defecto
@@ -236,6 +243,24 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
         .catch((error) => onError && onError(error.message));
     });
   }
+
+  // "¿Algo raro?": abajo y discreto, como en la app (reports/_form). Guarda un Report con lo que se
+  // vio; Michael lo revisa en /admin/busquedas.
+  const reportOpen = body.querySelector('.coco-report-open');
+  const report = body.querySelector('.coco-report');
+  reportOpen.addEventListener('click', () => {
+    report.hidden = !report.hidden;
+    if (!report.hidden) report.querySelector('textarea').focus();
+  });
+  report.querySelector('[data-report-send]').addEventListener('click', (event) => {
+    event.target.disabled = true;
+    send('report', {termId: term.id, note: report.querySelector('textarea').value})
+      .then(() => {
+        reportOpen.remove();
+        report.outerHTML = `<div class="coco-report-thanks">${t('reportThanks')}</div>`;
+      })
+      .catch((error) => onError && onError(error.message));
+  });
 
   body.querySelectorAll('[data-action]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -411,7 +436,13 @@ const CSS = `
 .coco-chip--understood-few { background: rgba(250,82,82,.18); color: #ff8787; }
 .coco-reason { color: #9aa4b2; font-size: 12px; margin-top: 4px; }
 .coco-saved { color: #12b886; font-size: 13px; font-weight: 600; }
+.coco-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .coco-link { display: inline-block; margin-top: 10px; color: #9aa4b2; font-size: 12px; }
+.coco-report-open { background: none; border: 0; padding: 0; color: #898d92; font-size: 12px; cursor: pointer; }
+.coco-report { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+.coco-report[hidden] { display: none; }
+.coco-report-note { box-sizing: border-box; width: 100%; background: #12161d; border: 1px solid #2b3140; border-radius: 8px; color: #f2f4f7; font: inherit; font-size: 13px; padding: 6px 8px; resize: vertical; }
+.coco-report-thanks { margin-top: 8px; color: #9aa4b2; font-size: 12px; }
 .coco-other-sense { display: block; margin-top: 8px; background: none; border: 0; padding: 0; color: #898d92; font-size: 12px; text-decoration: underline; cursor: pointer; }
 .coco-sense-examples { margin: 4px 0 0; padding-left: 18px; }
 .coco-sense-examples li { margin-bottom: 4px; font-style: italic; }

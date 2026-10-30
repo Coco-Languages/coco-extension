@@ -333,5 +333,17 @@
   },
   "otherExamples": {
     "message": "Otros ejemplos reales"
+  },
+  "reportOpen": {
+    "message": "¿Algo raro?"
+  },
+  "reportPlaceholder": {
+    "message": "¿Qué está mal? (opcional)"
+  },
+  "reportSend": {
+    "message": "Enviar"
+  },
+  "reportThanks": {
+    "message": "Gracias, lo revisamos."
   }
 }
