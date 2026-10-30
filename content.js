@@ -33,11 +33,13 @@ function mountUI() {
 function sentenceAround(range) {
   const node = range.startContainer;
   const text = (node.nodeType === Node.TEXT_NODE ? node.textContent : node.innerText) || '';
-  if (!text.trim()) return '';
-
   const start = node.nodeType === Node.TEXT_NODE ? range.startOffset : 0;
   const end = node.nodeType === Node.TEXT_NODE ? range.endOffset : text.length;
+  return sentenceIn(text, start, end);
+}
 
+function sentenceIn(text, start, end) {
+  if (!text.trim()) return '';
   const before = text.slice(0, start);
   const after = text.slice(end);
   const left = Math.max(before.lastIndexOf('.'), before.lastIndexOf('?'), before.lastIndexOf('!'), before.lastIndexOf('\n'));
@@ -46,6 +48,19 @@ function sentenceAround(range) {
 
   const sentence = text.slice(left + 1, right >= 0 ? end + right + 1 : text.length);
   return sentence.trim().slice(0, 400);
+}
+
+// Texto seleccionado dentro de un campo (textarea, input): lo que escribes, p. ej. en tu idioma
+// para preguntar "¿cómo digo?". Ahí el Range apunta al <body> con un rect en cero, así que la
+// burbuja salía en la esquina de la pantalla y el contexto era el texto de toda la página.
+function fieldSelection() {
+  const el = document.activeElement;
+  if (!el || !/^(TEXTAREA|INPUT)$/.test(el.tagName)) return null;
+  let start, end;
+  try { ({selectionStart: start, selectionEnd: end} = el); } catch (_) { return null; } // input sin selección (email, number)
+  if (start == null || start === end) return null;
+  const text = el.value || '';
+  return {el, word: text.slice(start, end).trim(), context: sentenceIn(text, start, end)};
 }
 
 function clearUI() {
@@ -58,22 +73,38 @@ function place(el, rect) {
   el.style.left = `${Math.max(8, rect.left + window.scrollX)}px`;
 }
 
-document.addEventListener('mouseup', (event) => {
+function onSelectionEnd(event) {
   if (host && event.composedPath().includes(host)) return; // clic dentro de nuestra UI
 
   setTimeout(() => {
+    const field = fieldSelection();
     const selection = window.getSelection();
-    const word = selection ? selection.toString().trim() : '';
+    const word = field ? field.word : selection ? selection.toString().trim() : '';
     if (!word || word.length > MAX_SELECTION) return clearUI();
 
-    const range = selection.getRangeAt(0);
+    const range = field ? null : selection.getRangeAt(0);
     lastSelection = {
       word,
-      context: sentenceAround(range),
+      context: field ? field.context : sentenceAround(range),
       url: location.href,
     };
-    showBubble(range.getBoundingClientRect());
+    showBubble(field ? fieldRect(field.el, event) : range.getBoundingClientRect());
   }, 0);
+}
+
+// Dónde poner la burbuja de un campo: donde soltaste el ratón (dentro del campo); con el
+// teclado, debajo del campo.
+function fieldRect(el, event) {
+  const box = el.getBoundingClientRect();
+  if (event.type !== 'mouseup') return box;
+  return {left: event.clientX - 20, bottom: Math.min(event.clientY + 8, box.bottom)};
+}
+
+document.addEventListener('mouseup', onSelectionEnd);
+
+// Seleccionar con el teclado (Shift + flechas) también saca la burbuja.
+document.addEventListener('keyup', (event) => {
+  if (event.key === 'Shift' || (event.shiftKey && event.key.startsWith('Arrow'))) onSelectionEnd(event);
 });
 
 document.addEventListener('mousedown', (event) => {

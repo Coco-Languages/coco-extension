@@ -179,10 +179,16 @@ async function login({email, password}) {
 
 // Cerrar sesión solo borra el JWT: servidores e idioma elegido se quedan.
 function logout() {
-  return chrome.storage.local.remove('token').then(() => ({}));
+  return chrome.storage.local.remove('token').then(() => chrome.storage.session.remove('lastSearch')).then(() => ({}));
 }
 
-const HANDLERS = {search, addToList, otherSense, saveNote, toDeck, report, login, logout, languages, setLanguage, config: () => config()};
+// La última búsqueda del popup ({word, context, mode, data}; data null = en curso, {error} = falló).
+// En storage.session: sobrevive a cerrar el popup, no a cerrar Chrome.
+function rememberSearch(lastSearch) {
+  return chrome.storage.session.set({lastSearch}).then(() => ({}));
+}
+
+const HANDLERS = {search, rememberSearch, addToList, otherSense, saveNote, toDeck, report, login, logout, languages, setLanguage, config: () => config()};
 
 // searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
 chrome.runtime.onConnect.addListener((port) => {
@@ -190,9 +196,14 @@ chrome.runtime.onConnect.addListener((port) => {
   // si cerraron el popover, el puerto ya no está: la búsqueda termina igual en el servidor
   const post = (msg) => { try { port.postMessage(msg); } catch (_) {} };
   port.onMessage.addListener((payload) => {
-    searchStream(payload || {}, (head) => post({head}))
-      .then((data) => post({ok: true, data}))
-      .catch((error) => post({ok: false, error: error.message}));
+    const {remember, ...search} = payload || {};
+    // la del popup se recuerda hasta la siguiente búsqueda: al cerrarlo y abrirlo sigue ahí. Se
+    // guarda aquí y no en el popup porque el popup muere al cerrarse, aunque la búsqueda siga.
+    const keep = (data) => remember && rememberSearch({word: search.word, context: search.context, mode: search.mode, data});
+    keep(null);
+    searchStream(search, (head) => post({head}))
+      .then((data) => { keep(data); post({ok: true, data}); })
+      .catch((error) => { keep({error: error.message}); post({ok: false, error: error.message}); });
   });
 });
 

@@ -32,6 +32,7 @@ function showView(loggedIn) {
   $('search-view').hidden = !loggedIn;
   if (loggedIn) {
     renderLanguages();
+    restoreLastSearch();
     $('word').focus();
   } else {
     $('email').focus();
@@ -69,14 +70,14 @@ $('logout').addEventListener('click', () => {
 
 // --- buscador ---
 
-document.querySelectorAll('.tab').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    mode = tab.dataset.mode;
-    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('tab--active', t === tab));
-    $('word-label').textContent = MODES[mode].word;
-    $('context-label').textContent = MODES[mode].context;
-  });
-});
+function setMode(next) {
+  mode = MODES[next] ? next : 'meaning';
+  document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('tab--active', tab.dataset.mode === mode));
+  $('word-label').textContent = MODES[mode].word;
+  $('context-label').textContent = MODES[mode].context;
+}
+
+document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
 
 // Enter en el contexto busca; Shift+Enter hace salto de línea.
 $('context').addEventListener('keydown', (event) => {
@@ -91,29 +92,75 @@ $('search-form').addEventListener('submit', (event) => {
   const word = $('word').value.trim();
   if (!word) return;
 
-  const result = $('result');
-  result.hidden = false;
-  result.innerHTML = `<div class="coco-loading">${t('searching')}</div>`;
+  showSearching();
   $('search').disabled = true;
 
-  // sin URL: lo que se busca aquí no viene de una página
+  // sin URL: lo que se busca aquí no viene de una página. remember: el service worker la guarda
+  // como la última búsqueda (restoreLastSearch).
   const context = $('context').value.trim();
-  const show = (data) => renderResultInto(result, data, {
-    searchedWord: word,
-    noContext: !context,
-    onError: (message) => (result.innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`),
-  });
-  searchStreaming({word, context, mode}, show)
+  const show = (data) => showResult(data, word, context);
+  searchStreaming({word, context, mode, remember: true}, show)
     .then(show)
-    .catch((error) => {
-      result.innerHTML = `<div class="coco-error">${escapeHtml(error.message)}</div>`;
-      // sesión caducada o inexistente: de vuelta al login en vez de dejar un buscador que no sirve
-      if ([t('noSession'), t('sessionExpired')].includes(error.message)) {
-        send('logout').then(() => showView(false));
-      }
-    })
+    .catch(showError)
     .finally(() => ($('search').disabled = false));
 });
+
+function showSearching() {
+  $('result').hidden = false;
+  $('result').innerHTML = `<div class="coco-loading">${t('searching')}</div>`;
+}
+
+function showResult(data, word, context) {
+  renderResultInto($('result'), data, {
+    searchedWord: word,
+    noContext: !context,
+    onChange: (fresh) => rememberResult(fresh),
+    onError: (message) => ($('result').innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`),
+  });
+}
+
+function showError(error) {
+  const message = error.message || error;
+  $('result').hidden = false;
+  $('result').innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`;
+  // sesión caducada o inexistente: de vuelta al login en vez de dejar un buscador que no sirve
+  if ([t('noSession'), t('sessionExpired')].includes(message)) {
+    send('logout').then(() => showView(false));
+  }
+}
+
+// La última búsqueda sigue en el popup hasta que haces otra (Michael, 30/10): cerrarlo para leer
+// la página o copiar algo no la borra. Lo que hiciste después (lista, mazo, nota, otro sentido)
+// también se recuerda, para no ofrecer "A mi lista" otra vez.
+function rememberResult(data) {
+  chrome.storage.session.get('lastSearch').then(({lastSearch}) => {
+    if (lastSearch && lastSearch.data) send('rememberSearch', {...lastSearch, data});
+  });
+}
+
+function restoreLastSearch() {
+  chrome.storage.session.get('lastSearch').then(({lastSearch: last}) => {
+    if (!last || !last.word) return;
+    $('word').value = last.word;
+    $('context').value = last.context || '';
+    setMode(last.mode);
+    $('word').select(); // escribir encima empieza otra búsqueda
+    if (last.data && last.data.error) return showError(last.data.error);
+    if (last.data) return showResult(last.data, last.word, last.context);
+
+    // cerraste el popup a media búsqueda: sigue en el service worker y llega aquí al terminar
+    showSearching();
+    const onChanged = (changes, area) => {
+      const fresh = area === 'session' && changes.lastSearch && changes.lastSearch.newValue;
+      if (!fresh || !fresh.data) return;
+      chrome.storage.onChanged.removeListener(onChanged);
+      if (fresh.word !== last.word) return;
+      if (fresh.data.error) showError(fresh.data.error);
+      else showResult(fresh.data, fresh.word, fresh.context);
+    };
+    chrome.storage.onChanged.addListener(onChanged);
+  });
+}
 
 // Selector de idioma: solo si estudias más de uno (mismo criterio que el popover).
 function renderLanguages() {

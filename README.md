@@ -22,8 +22,12 @@ y recarga la pestaña donde estés probando.
 
 ## Cómo funciona
 
-- `content.js` — detecta la selección, extrae la oración de contexto y pinta la UI dentro de un
-  Shadow DOM (el CSS de la página no la toca).
+- `content.js` — detecta la selección (con el ratón o con Shift + flechas, también dentro de
+  campos de texto), extrae la oración de contexto y pinta la UI dentro de un Shadow DOM (el CSS de
+  la página no la toca). No corre en `chrome://`, la Chrome Web Store, el visor de PDF, dentro de
+  iframes, ni en páginas que pintan el texto en canvas (Google Docs); tampoco en pestañas abiertas
+  antes de instalar o actualizar la extensión (hay que recargarlas). Más de 120 caracteres es un
+  párrafo, no un término: no sale la burbuja.
 - `_locales/{en,es,fr}/messages.json` — todos los textos (`chrome.i18n`, vía `t()` en `render.js`).
   Salen en el idioma de Chrome; si no es inglés, español ni francés, en inglés. El API recibe ese idioma en
   `Accept-Language`, así que el porqué del veredicto llega en el mismo idioma (en la app nueva).
@@ -33,7 +37,9 @@ y recarga la pestaña donde estés probando.
   botones) y su CSS. Compartido entre el popover de la página y el popup del ícono.
 - `popup.html` / `popup.js` — el ícono de la extensión: login si no hay sesión; si la hay, un
   buscador (palabra + contexto, pestañas "¿Qué significa?" / "¿Cómo se dice?") para lo que no se
-  puede seleccionar en una página. También configuración de servidores y cerrar sesión.
+  puede seleccionar en una página. La última búsqueda sigue ahí al cerrar y abrir el popup, hasta
+  que haces otra (`chrome.storage.session`: se borra al cerrar Chrome o la sesión). También
+  configuración de servidores y cerrar sesión.
 
 ## Endpoints que usa
 
