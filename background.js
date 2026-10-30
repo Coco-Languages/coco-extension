@@ -155,6 +155,11 @@ async function toDeck({termId}) {
   return {...created, card_type: card.card_type};
 }
 
+// "¿Algo raro?": un Report con la entrada y la nota (opcional).
+async function report({termId, note}) {
+  return api('/api/v1/reports', {method: 'POST', body: {captured_term_id: termId, note}});
+}
+
 async function login({email, password}) {
   const {apiBase} = await config();
   const res = await fetch(apiBase + '/login', {
@@ -177,7 +182,7 @@ function logout() {
   return chrome.storage.local.remove('token').then(() => ({}));
 }
 
-const HANDLERS = {search, addToList, otherSense, saveNote, toDeck, login, logout, languages, setLanguage, config: () => config()};
+const HANDLERS = {search, addToList, otherSense, saveNote, toDeck, report, login, logout, languages, setLanguage, config: () => config()};
 
 // searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
 chrome.runtime.onConnect.addListener((port) => {

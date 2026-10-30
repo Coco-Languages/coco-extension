@@ -334,6 +334,18 @@
   "otherExamples": {
     "message": "Other real examples"
   },
+  "reportOpen": {
+    "message": "Something off?"
+  },
+  "reportPlaceholder": {
+    "message": "What's wrong? (optional)"
+  },
+  "reportSend": {
+    "message": "Send"
+  },
+  "reportThanks": {
+    "message": "Thanks, we'll look into it."
+  },
   "noteAdd": {
     "message": "+ Add a note"
   },
