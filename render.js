@@ -186,6 +186,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
              ? `<span class="coco-saved">${already}</span>`
              : `<button class="coco-btn ${primary === 'list' ? 'coco-btn--primary' : ''}" data-action="list">${t('toList')}</button>`}`}
     </div>
+    ${capturable ? `<div class="coco-mynote-box">${noteHtml(term.note)}</div>` : ''}
     ${hasDetails(response) || examples.length ? `
       <button class="coco-more" type="button" aria-expanded="${openDetails}">${t(openDetails ? 'hideDefinition' : 'showDefinition')}</button>
       <div class="coco-details" ${openDetails ? '' : 'hidden'}>
@@ -237,6 +238,10 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
     });
   }
 
+  // Tu nota sobre la entrada: a un toque se abre para escribir; se guarda en el servidor.
+  const noteBox = body.querySelector('.coco-mynote-box');
+  if (noteBox) wireNote(noteBox, term);
+
   body.querySelectorAll('[data-action]').forEach((button) => {
     button.addEventListener('click', () => {
       const action = button.dataset.action;
@@ -250,6 +255,37 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
           if (onSaved) onSaved(action);
         })
         .catch((error) => onError && onError(error.message));
+    });
+  });
+}
+
+// Tu nota sobre esta entrada (sale en el dorso de todas sus cartas): una línea si la hay; si no,
+// un enlace discreto. Espejo de app/views/terms/_note.html.erb en Coco-Languages/coco.
+function noteHtml(note) {
+  return `<button class="coco-mynote" type="button">
+    ${note ? `<span class="coco-mynote-text">${escapeHtml(note)}</span>` : ''}
+    <span class="coco-mynote-action">${t(note ? 'noteEdit' : 'noteAdd')}</span>
+  </button>`;
+}
+
+function wireNote(box, term) {
+  box.querySelector('.coco-mynote').addEventListener('click', () => {
+    box.innerHTML = `
+      <textarea class="coco-mynote-input" rows="2" placeholder="${escapeHtml(t('notePlaceholder'))}">${escapeHtml(term.note || '')}</textarea>
+      <button class="coco-btn coco-btn--primary coco-mynote-save" type="button">${t('noteSave')}</button>`;
+    const input = box.querySelector('.coco-mynote-input');
+    // que las teclas no lleguen a los atajos de la página (YouTube: "k" pausa) a través del shadow DOM
+    ['keydown', 'keyup', 'keypress'].forEach((type) => input.addEventListener(type, (e) => e.stopPropagation()));
+    input.focus();
+    box.querySelector('.coco-mynote-save').addEventListener('click', (event) => {
+      event.target.disabled = true;
+      send('saveNote', {termId: term.id, note: input.value})
+        .then(({captured_term: saved}) => {
+          term.note = saved ? saved.note : input.value.trim() || null;
+          box.innerHTML = noteHtml(term.note);
+          wireNote(box, term);
+        })
+        .catch(() => { event.target.disabled = false; });
     });
   });
 }
@@ -429,4 +465,9 @@ const CSS = `
 .coco-examples li, .coco-options li { margin-bottom: 6px; }
 .coco-option-phrase { font-weight: 700; }
 .coco-note { color: #ced4da; font-size: 12px; margin-top: 2px; }
+.coco-mynote-box { margin-top: 10px; }
+.coco-mynote { display: flex; align-items: baseline; gap: 8px; width: 100%; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; }
+.coco-mynote-text { flex: 1; color: #e8d9b0; font-size: 13px; border-left: 3px solid #d9a441; padding-left: 8px; white-space: pre-line; }
+.coco-mynote-action { color: #9aa4b2; font-size: 12px; }
+.coco-mynote-input { width: 100%; box-sizing: border-box; background: #12161d; color: #f2f4f7; border: 1px solid #2b3140; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; resize: vertical; margin-bottom: 6px; }
 `;

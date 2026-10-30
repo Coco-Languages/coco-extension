@@ -41,6 +41,7 @@ y recarga la pestaña donde estés probando.
 |---|---|
 | Buscar | `POST /api/v1/ai_dictionary/search_stream` (NDJSON: primero la cabeza con el gloss y la banda, luego la respuesta completa; manda `context_url`). Si el servidor no la tiene (404), `POST /api/v1/ai_dictionary/search` |
 | A mi lista | `PUT /api/v1/captured_terms/:id/add_to_list` |
+| Tu nota (sale en el dorso de sus cartas) | `PUT /api/v1/captured_terms/:id/note` (solo la app nueva) |
 | ¿No es este sentido? | `POST /api/v1/captured_terms/:id/other_sense` (solo la app nueva, `Coco-Languages/coco`) |
 | Al mazo | `GET /api/v1/captured_terms/:id/flashcard_candidates` + `POST /api/v1/flashcards` |
 | Login | `POST /login` (el JWT vuelve en el header `authorization`) |
