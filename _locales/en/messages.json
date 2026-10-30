@@ -345,5 +345,17 @@
   },
   "reportThanks": {
     "message": "Thanks, we'll look into it."
+  },
+  "noteAdd": {
+    "message": "+ Add a note"
+  },
+  "noteEdit": {
+    "message": "Edit"
+  },
+  "notePlaceholder": {
+    "message": "A note to yourself: it shows on the back of every card for this word"
+  },
+  "noteSave": {
+    "message": "Save note"
   }
 }

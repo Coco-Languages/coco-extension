@@ -117,6 +117,13 @@ async function addToList({termId}) {
   return api(`/api/v1/captured_terms/${termId}/add_to_list${query}`, {method: 'PUT'});
 }
 
+// Tu nota sobre la entrada (vacía = sin nota). Devuelve la entrada.
+async function saveNote({termId, note}) {
+  const id = await roleId();
+  const query = id ? `?language_role_id=${id}` : '';
+  return api(`/api/v1/captured_terms/${termId}/note${query}`, {method: 'PUT', body: {note}});
+}
+
 // "¿No es este sentido?": misma respuesta que search, con la entrada nueva.
 async function otherSense({termId}) {
   const id = await roleId();
@@ -175,7 +182,7 @@ function logout() {
   return chrome.storage.local.remove('token').then(() => ({}));
 }
 
-const HANDLERS = {search, addToList, otherSense, toDeck, report, login, logout, languages, setLanguage, config: () => config()};
+const HANDLERS = {search, addToList, otherSense, saveNote, toDeck, report, login, logout, languages, setLanguage, config: () => config()};
 
 // searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
 chrome.runtime.onConnect.addListener((port) => {
