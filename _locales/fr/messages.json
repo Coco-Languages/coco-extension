@@ -333,5 +333,17 @@
   },
   "otherExamples": {
     "message": "Autres exemples réels"
+  },
+  "noteAdd": {
+    "message": "+ Ajouter une note"
+  },
+  "noteEdit": {
+    "message": "Modifier"
+  },
+  "notePlaceholder": {
+    "message": "Une note pour toi : elle s’affiche au dos de toutes les cartes de ce mot"
+  },
+  "noteSave": {
+    "message": "Enregistrer la note"
   }
 }

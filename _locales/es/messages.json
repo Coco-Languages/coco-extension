@@ -333,5 +333,17 @@
   },
   "otherExamples": {
     "message": "Otros ejemplos reales"
+  },
+  "noteAdd": {
+    "message": "+ Añadir nota"
+  },
+  "noteEdit": {
+    "message": "Editar"
+  },
+  "notePlaceholder": {
+    "message": "Una nota para ti: sale en el dorso de todas las cartas de esta palabra"
+  },
+  "noteSave": {
+    "message": "Guardar nota"
   }
 }
