@@ -111,6 +111,7 @@ function showSearching() {
 }
 
 function showResult(data, word, context) {
+  $('result').hidden = false;
   renderResultInto($('result'), data, {
     searchedWord: word,
     noContext: !context,
