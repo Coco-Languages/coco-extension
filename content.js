@@ -73,7 +73,15 @@ function place(el, rect) {
   el.style.left = `${Math.max(8, rect.left + window.scrollX)}px`;
 }
 
+// Tras recargar o actualizar la extensión, este script sigue vivo en las pestañas ya abiertas pero
+// sin extensión detrás ("Extension context invalidated"): se apaga en silencio hasta recargar la
+// página, donde ya corre el nuevo.
+function extensionAlive() {
+  try { return Boolean(chrome.runtime && chrome.runtime.id); } catch (_) { return false; }
+}
+
 function onSelectionEnd(event) {
+  if (!extensionAlive()) return clearUI();
   if (host && event.composedPath().includes(host)) return; // clic dentro de nuestra UI
 
   setTimeout(() => {
@@ -123,7 +131,7 @@ function showBubble(rect) {
   const bubble = document.createElement('button');
   bubble.className = 'coco-bubble';
   bubble.textContent = t('bubble');
-  bubble.addEventListener('click', () => openPopover(rect));
+  bubble.addEventListener('click', () => (extensionAlive() ? openPopover(rect) : clearUI()));
   root.appendChild(bubble);
   place(bubble, rect);
 }
