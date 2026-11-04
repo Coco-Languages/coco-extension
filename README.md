@@ -2,7 +2,7 @@
 
 Extensión de Chrome (Manifest V3) para capturar vocabulario mientras lees en internet.
 
-Selecciona una palabra o frase en cualquier página → sale una burbuja "¿Qué es?" → el popover
+Selecciona una palabra o frase en cualquier página → sale una burbuja "Pregunta a Coco" → el popover
 muestra el gloss del AI Dictionary y te deja **agregarla a tu lista**, **mandarla directo al mazo**
 o ignorarla cerrando.
 
