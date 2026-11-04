@@ -111,8 +111,9 @@ function showSearching() {
   $('result').innerHTML = `<div class="coco-loading">${t('searching')}</div>`;
 }
 
-// Con una respuesta en pantalla el buscador se pliega en una barra (como la página del término en
-// la app): se ve la respuesta, no el formulario dos veces. Tocar la barra lo abre.
+// Con una respuesta en pantalla el buscador se pliega en una lupa en la cabecera: se ve la
+// respuesta, no el formulario y la respuesta a la vez. En la app es una barra (terms/show); en un
+// popup de 340 px la barra pesaba más que la respuesta (Michael, 4/11). Tocar la lupa lo abre.
 function collapseForm(collapsed) {
   $('search-form').hidden = collapsed;
   $('newsearch').hidden = !collapsed;

@@ -40,7 +40,7 @@ y recarga la pestaña donde estés probando.
   puede seleccionar en una página. La última búsqueda sigue ahí al cerrar y abrir el popup, hasta
   que haces otra, también si buscaste con la burbuja (`chrome.storage.session`: se borra al cerrar Chrome o la sesión). También
   configuración de servidores y cerrar sesión. Con una respuesta en pantalla, el formulario se
-  pliega en una barra "Buscar otra palabra…" (como la página del término en `coco`).
+  pliega en una lupa en la cabecera (en `coco` es una barra; en el popup pesaba demasiado).
 
 ## Endpoints que usa
 
