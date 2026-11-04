@@ -165,12 +165,6 @@
   "toList": {
     "message": "A mi lista"
   },
-  "showDefinition": {
-    "message": "Ver definición completa ▾"
-  },
-  "hideDefinition": {
-    "message": "Ocultar definición ▴"
-  },
   "viewTarget": {
     "message": "Meta"
   },
