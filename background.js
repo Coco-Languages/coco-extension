@@ -188,7 +188,16 @@ function rememberSearch(lastSearch) {
   return chrome.storage.session.set({lastSearch}).then(() => ({}));
 }
 
-const HANDLERS = {search, rememberSearch, addToList, otherSense, saveNote, toDeck, report, login, logout, languages, setLanguage, config: () => config()};
+// Lo que hiciste después con esa entrada (lista, mazo, nota, otro sentido): se cambia `data` solo
+// si sigue siendo la última búsqueda (termId = la entrada que se mostraba).
+async function updateLastSearch({data, termId}) {
+  const {lastSearch} = await chrome.storage.session.get('lastSearch');
+  const shown = lastSearch && lastSearch.data && lastSearch.data.captured_term;
+  if (shown && shown.id === termId) await rememberSearch({...lastSearch, data});
+  return {};
+}
+
+const HANDLERS = {search, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, toDeck, report, login, logout, languages, setLanguage, config: () => config()};
 
 // searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
 chrome.runtime.onConnect.addListener((port) => {
@@ -197,8 +206,8 @@ chrome.runtime.onConnect.addListener((port) => {
   const post = (msg) => { try { port.postMessage(msg); } catch (_) {} };
   port.onMessage.addListener((payload) => {
     const {remember, ...search} = payload || {};
-    // la del popup se recuerda hasta la siguiente búsqueda: al cerrarlo y abrirlo sigue ahí. Se
-    // guarda aquí y no en el popup porque el popup muere al cerrarse, aunque la búsqueda siga.
+    // se recuerda hasta la siguiente búsqueda (del popup o de la burbuja): al abrir el popup sigue
+    // ahí. Se guarda aquí y no en el popup porque el popup muere al cerrarse, aunque la búsqueda siga.
     const keep = (data) => remember && rememberSearch({word: search.word, context: search.context, mode: search.mode, data});
     keep(null);
     searchStream(search, (head) => post({head}))

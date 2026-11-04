@@ -114,7 +114,7 @@ function showResult(data, word, context) {
   renderResultInto($('result'), data, {
     searchedWord: word,
     noContext: !context,
-    onChange: (fresh) => rememberResult(fresh),
+    onChange: rememberResult,
     onError: (message) => ($('result').innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`),
   });
 }
@@ -129,13 +129,11 @@ function showError(error) {
   }
 }
 
-// La última búsqueda sigue en el popup hasta que haces otra (Michael, 30/10): cerrarlo para leer
-// la página o copiar algo no la borra. Lo que hiciste después (lista, mazo, nota, otro sentido)
-// también se recuerda, para no ofrecer "A mi lista" otra vez.
-function rememberResult(data) {
-  chrome.storage.session.get('lastSearch').then(({lastSearch}) => {
-    if (lastSearch && lastSearch.data) send('rememberSearch', {...lastSearch, data});
-  });
+// La última búsqueda (del popup o de la burbuja) sigue en el popup hasta que haces otra (Michael,
+// 30/10): cerrarlo para leer la página o copiar algo no la borra. Lo que hiciste después (lista,
+// mazo, nota, otro sentido) también se recuerda, para no ofrecer "A mi lista" otra vez.
+function rememberResult(data, termId) {
+  send('updateLastSearch', {data, termId}).catch(() => {});
 }
 
 function restoreLastSearch() {

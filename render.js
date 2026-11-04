@@ -79,7 +79,7 @@ function send(type, payload) {
 //   searchedWord: lo que se buscó (para avisar si se analizó otra unidad, ej. "qué onda")
 //   noContext: se buscó sin oración (avisa que el sentido puede no ser el buscado)
 //   onSaved(action): tras guardar en la lista o el mazo (el popover se cierra; el popup no)
-//   onChange(data): la entrada cambió (lista, mazo, nota, otro sentido); el popup la recuerda
+//   onChange(data, termId): la entrada termId cambió (lista, mazo, nota, otro sentido): se recuerda
 //   onError(message)
 //   data.partial: es solo la cabeza de una búsqueda en dos tiempos (searchStreaming): gloss, etiquetas
 //   y banda, sin botones; el resto llega con la respuesta completa
@@ -243,7 +243,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
       send('otherSense', {termId: term.id})
         .then((fresh) => {
           renderResultInto(body, fresh, {searchedWord, noContext, onSaved, onChange, onError});
-          if (onChange) onChange(fresh);
+          if (onChange) onChange(fresh, term.id);
         })
         .catch((error) => onError && onError(error.message));
     });
@@ -269,7 +269,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
 
   // Tu nota sobre la entrada: a un toque se abre para escribir; se guarda en el servidor.
   const noteBox = body.querySelector('.coco-mynote-box');
-  if (noteBox) wireNote(noteBox, term, () => onChange && onChange(data));
+  if (noteBox) wireNote(noteBox, term, () => onChange && onChange(data, term.id));
 
   body.querySelectorAll('[data-action]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -282,7 +282,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
           body.querySelector('.coco-actions').innerHTML =
             `<div class="coco-saved">${action === 'list' ? t('savedToList') : t('savedToDeck')}</div>`;
           term.state = action === 'list' ? 'on_list' : 'learned';
-          if (onChange) onChange(data);
+          if (onChange) onChange(data, term.id);
           if (onSaved) onSaved(action);
         })
         .catch((error) => onError && onError(error.message));

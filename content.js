@@ -152,7 +152,8 @@ function openPopover(rect) {
 
 function runSearch(popover) {
   popover.querySelector('.coco-body').innerHTML = `<div class="coco-loading">${t('searching')}</div>`;
-  searchStreaming(lastSelection, (head) => renderResult(popover, head))
+  // remember: también queda como la última búsqueda del popup del ícono
+  searchStreaming({...lastSelection, remember: true}, (head) => renderResult(popover, head))
     .then((data) => renderResult(popover, data))
     .catch((error) => renderError(popover, error.message));
 }
@@ -185,6 +186,7 @@ function renderResult(popover, data) {
     searchedWord: lastSelection.word,
     noContext: !lastSelection.context,
     onSaved: () => setTimeout(clearUI, 1200),
+    onChange: (fresh, termId) => send('updateLastSearch', {data: fresh, termId}).catch(() => {}),
     onError: (message) => renderError(popover, message),
   });
 }

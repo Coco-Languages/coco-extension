@@ -38,7 +38,7 @@ y recarga la pestaña donde estés probando.
 - `popup.html` / `popup.js` — el ícono de la extensión: login si no hay sesión; si la hay, un
   buscador (palabra + contexto, pestañas "¿Qué significa?" / "¿Cómo se dice?") para lo que no se
   puede seleccionar en una página. La última búsqueda sigue ahí al cerrar y abrir el popup, hasta
-  que haces otra (`chrome.storage.session`: se borra al cerrar Chrome o la sesión). También
+  que haces otra, también si buscaste con la burbuja (`chrome.storage.session`: se borra al cerrar Chrome o la sesión). También
   configuración de servidores y cerrar sesión.
 
 ## Endpoints que usa
