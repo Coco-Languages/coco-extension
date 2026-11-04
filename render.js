@@ -161,8 +161,8 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     ${unit}
     ${noContextNote}
     <div class="coco-gloss">
-      <div class="coco-translation">${escapeHtml(gloss.translation || term.translation || '')}</div>
       ${gloss.disambiguator ? `<div class="coco-disambiguator">${escapeHtml(gloss.disambiguator)}</div>` : ''}
+      <div class="coco-translation">${escapeHtml(gloss.translation || term.translation || '')}</div>
       ${usage ? `<div class="coco-usage">${usage}</div>` : ''}
     </div>
     ${levelChip || verdictChip || noBandChip ? `<div class="coco-chips">${levelChip}${noBandChip}${verdictChip}</div>` : ''}
@@ -447,8 +447,11 @@ const CSS = `
 @keyframes coco-pulse { 50% { opacity: 0.4; } }
 .coco-error { color: #ffa8a8; }
 .coco-notice { font-size: 12px; color: #9aa4b2; margin-bottom: 6px; }
+/* arriba la seña en el idioma meta (pensar en el idioma), abajo tu idioma; las dos claras
+   (Michael, 2026-11-04). Igual que _gloss en la app. Sin seña, la traducción va sola. */
+.coco-disambiguator { color: #f2f4f7; font-size: 15px; font-weight: 500; line-height: 1.3; }
 .coco-translation { font-weight: 600; font-size: 15px; }
-.coco-disambiguator { color: #9aa4b2; font-size: 13px; }
+.coco-disambiguator + .coco-translation { margin-top: 3px; color: #c9d1db; font-size: 14px; }
 .coco-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .coco-btn {
   background: #2b3140; color: #f2f4f7; border: 0; border-radius: 8px;
@@ -472,7 +475,7 @@ const CSS = `
 .coco-chip--band-top2000 { background: rgba(18,184,134,.14); color: #96f2d7; }
 .coco-chip--band-top5000, .coco-chip--later { background: rgba(252,199,40,.2); color: #fcc728; }
 .coco-chip--band-rare { background: rgba(247,103,7,.18); color: #ff8a4c; }
-.coco-usage { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.coco-usage { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .coco-chip--warning { background: rgba(250,82,82,.18); color: #ff8787; }
 .coco-chip--understood-almost_all { background: rgba(18,184,134,.18); color: #38d9a9; }
 .coco-chip--understood-many { background: rgba(252,199,40,.2); color: #fcc728; }
