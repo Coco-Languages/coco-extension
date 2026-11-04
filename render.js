@@ -451,7 +451,7 @@ const CSS = `
    (Michael, 2026-11-04). Igual que _gloss en la app. Sin seña, la traducción va sola. */
 .coco-disambiguator { color: #f2f4f7; font-size: 15px; font-weight: 500; line-height: 1.3; }
 .coco-translation { font-weight: 600; font-size: 15px; }
-.coco-disambiguator + .coco-translation { margin-top: 3px; color: #c9d1db; font-size: 14px; }
+.coco-disambiguator + .coco-translation { margin-top: 3px; color: #c9d1db; font-size: 14px; font-style: italic; }
 .coco-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .coco-btn {
   background: #2b3140; color: #f2f4f7; border: 0; border-radius: 8px;
