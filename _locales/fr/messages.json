@@ -242,8 +242,11 @@
   "genericError": {
     "message": "Quelque chose a échoué."
   },
+  "newSearch": {
+    "message": "Chercher un autre mot…"
+  },
   "bubble": {
-    "message": "C'est quoi ?"
+    "message": "Demande à Coco"
   },
   "captureLanguage": {
     "message": "Langue dans laquelle tu captures"

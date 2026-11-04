@@ -79,10 +79,11 @@ function send(type, payload) {
 //   searchedWord: lo que se buscó (para avisar si se analizó otra unidad, ej. "qué onda")
 //   noContext: se buscó sin oración (avisa que el sentido puede no ser el buscado)
 //   onSaved(action): tras guardar en la lista o el mazo (el popover se cierra; el popup no)
+//   onChange(data, termId): la entrada termId cambió (lista, mazo, nota, otro sentido): se recuerda
 //   onError(message)
 //   data.partial: es solo la cabeza de una búsqueda en dos tiempos (searchStreaming): gloss, etiquetas
 //   y banda, sin botones; el resto llega con la respuesta completa
-function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError}) {
+function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChange, onError}) {
   const term = data.captured_term || {};
   const response = data.response || {};
   const gloss = response.short_gloss || {};
@@ -240,7 +241,10 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
       otherSense.disabled = true;
       otherSense.textContent = t('searchingOtherSense');
       send('otherSense', {termId: term.id})
-        .then((fresh) => renderResultInto(body, fresh, {searchedWord, noContext, onSaved, onError}))
+        .then((fresh) => {
+          renderResultInto(body, fresh, {searchedWord, noContext, onSaved, onChange, onError});
+          if (onChange) onChange(fresh, term.id);
+        })
         .catch((error) => onError && onError(error.message));
     });
   }
@@ -265,7 +269,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
 
   // Tu nota sobre la entrada: a un toque se abre para escribir; se guarda en el servidor.
   const noteBox = body.querySelector('.coco-mynote-box');
-  if (noteBox) wireNote(noteBox, term);
+  if (noteBox) wireNote(noteBox, term, () => onChange && onChange(data, term.id));
 
   body.querySelectorAll('[data-action]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -277,6 +281,8 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onError
         .then(() => {
           body.querySelector('.coco-actions').innerHTML =
             `<div class="coco-saved">${action === 'list' ? t('savedToList') : t('savedToDeck')}</div>`;
+          term.state = action === 'list' ? 'on_list' : 'learned';
+          if (onChange) onChange(data, term.id);
           if (onSaved) onSaved(action);
         })
         .catch((error) => onError && onError(error.message));
@@ -293,7 +299,7 @@ function noteHtml(note) {
   </button>`;
 }
 
-function wireNote(box, term) {
+function wireNote(box, term, onChange) {
   box.querySelector('.coco-mynote').addEventListener('click', () => {
     box.innerHTML = `
       <textarea class="coco-mynote-input" rows="2" placeholder="${escapeHtml(t('notePlaceholder'))}">${escapeHtml(term.note || '')}</textarea>
@@ -308,7 +314,8 @@ function wireNote(box, term) {
         .then(({captured_term: saved}) => {
           term.note = saved ? saved.note : input.value.trim() || null;
           box.innerHTML = noteHtml(term.note);
-          wireNote(box, term);
+          wireNote(box, term, onChange);
+          if (onChange) onChange();
         })
         .catch(() => { event.target.disabled = false; });
     });

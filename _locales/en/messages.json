@@ -242,8 +242,11 @@
   "genericError": {
     "message": "Something went wrong."
   },
+  "newSearch": {
+    "message": "Search another word…"
+  },
   "bubble": {
-    "message": "What is it?"
+    "message": "Ask Coco"
   },
   "captureLanguage": {
     "message": "Language you capture in"
