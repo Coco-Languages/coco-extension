@@ -442,9 +442,10 @@ const CSS = `
 /* "Buscando…" y "Llega el matiz…" laten igual (como el botón de buscar en la app) */
 .coco-loading { animation: coco-pulse 1.2s ease-in-out infinite; }
 .coco-nuance { margin-top: 8px; }
-/* respuesta entera de una vez: la cabeza al instante, lo demás 0,4 s después con un fundido de 0,4 s */
+/* respuesta entera de una vez: la cabeza al instante, lo demás 1 s después con un fundido de 0,4 s
+   (1,4 s en total, como la app; Michael, 2026-11-04) */
 .coco-layered > :not(.coco-headword, .coco-notice, .coco-gloss, .coco-chips, .coco-reason) {
-  animation: coco-fill-in .4s ease-out .4s both;
+  animation: coco-fill-in .4s ease-out 1s both;
 }
 @keyframes coco-fill-in { from { opacity: 0; transform: translateY(4px); } }
 @keyframes coco-pulse { 50% { opacity: 0.4; } }
