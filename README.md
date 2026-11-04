@@ -39,7 +39,8 @@ y recarga la pestaña donde estés probando.
   buscador (palabra + contexto, pestañas "¿Qué significa?" / "¿Cómo se dice?") para lo que no se
   puede seleccionar en una página. La última búsqueda sigue ahí al cerrar y abrir el popup, hasta
   que haces otra, también si buscaste con la burbuja (`chrome.storage.session`: se borra al cerrar Chrome o la sesión). También
-  configuración de servidores y cerrar sesión.
+  configuración de servidores y cerrar sesión. Con una respuesta en pantalla, el formulario se
+  pliega en una barra "Buscar otra palabra…" (como la página del término en `coco`).
 
 ## Endpoints que usa
 

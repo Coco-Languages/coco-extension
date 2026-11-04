@@ -242,6 +242,9 @@
   "genericError": {
     "message": "Algo falló."
   },
+  "newSearch": {
+    "message": "Buscar otra palabra…"
+  },
   "bubble": {
     "message": "Pregunta a Coco"
   },

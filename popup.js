@@ -64,6 +64,7 @@ $('password').addEventListener('keydown', (event) => {
 $('logout').addEventListener('click', () => {
   send('logout').then(() => {
     $('result').hidden = true;
+    collapseForm(false);
     showView(false);
   });
 });
@@ -110,8 +111,22 @@ function showSearching() {
   $('result').innerHTML = `<div class="coco-loading">${t('searching')}</div>`;
 }
 
+// Con una respuesta en pantalla el buscador se pliega en una barra (como la página del término en
+// la app): se ve la respuesta, no el formulario dos veces. Tocar la barra lo abre.
+function collapseForm(collapsed) {
+  $('search-form').hidden = collapsed;
+  $('newsearch').hidden = !collapsed;
+}
+
+$('newsearch').addEventListener('click', () => {
+  collapseForm(false);
+  $('word').focus();
+  $('word').select();
+});
+
 function showResult(data, word, context) {
   $('result').hidden = false;
+  if (!data.partial) collapseForm(true);
   renderResultInto($('result'), data, {
     searchedWord: word,
     noContext: !context,

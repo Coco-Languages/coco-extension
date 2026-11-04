@@ -242,6 +242,9 @@
   "genericError": {
     "message": "Something went wrong."
   },
+  "newSearch": {
+    "message": "Search another word…"
+  },
   "bubble": {
     "message": "Ask Coco"
   },

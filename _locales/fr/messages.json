@@ -242,6 +242,9 @@
   "genericError": {
     "message": "Quelque chose a échoué."
   },
+  "newSearch": {
+    "message": "Chercher un autre mot…"
+  },
   "bubble": {
     "message": "Demande à Coco"
   },
