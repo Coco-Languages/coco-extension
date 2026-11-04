@@ -443,7 +443,9 @@ const CSS = `
 }
 .coco-body { margin-top: 8px; }
 .coco-loading, .coco-error { color: #9aa4b2; font-size: 13px; }
-.coco-nuance { margin-top: 8px; animation: coco-pulse 1.2s ease-in-out infinite; }
+/* "Buscando…" y "Llega el matiz…" laten igual (como el botón de buscar en la app) */
+.coco-loading { animation: coco-pulse 1.2s ease-in-out infinite; }
+.coco-nuance { margin-top: 8px; }
 @keyframes coco-pulse { 50% { opacity: 0.4; } }
 .coco-error { color: #ffa8a8; }
 .coco-notice { font-size: 12px; color: #9aa4b2; margin-bottom: 6px; }
