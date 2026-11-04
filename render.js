@@ -167,9 +167,10 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     </div>
     ${levelChip || verdictChip || noBandChip ? `<div class="coco-chips">${levelChip}${noBandChip}${verdictChip}</div>` : ''}
     ${reason}`;
-  // la definición se pliega (lo primero es el vistazo), salvo en "¿cómo digo?" y otros casos donde
-  // lo de adentro ES la respuesta. Igual que terms/show en la app.
-  const openDetails = response.detected_case !== 'target_language';
+  // la definición (el matiz) se muestra abierta en cuanto llega: es poca y va debajo de los botones,
+  // que solo aparecen con la respuesta completa (Michael, 2026-11-04). Se puede plegar.
+  // Igual que terms/show en la app.
+  const openDetails = true;
 
   if (data.partial) {
     body.innerHTML = `${head}<div class="coco-loading coco-nuance">${t('nuanceComing')}</div>`;
@@ -209,8 +210,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     </div>
   `;
 
-  // "Ver definición completa": se despliega aquí mismo. El popover sigue mínimo por defecto
-  // (acordado con Paco); el detalle está a un clic sin salir de la página.
+  // "Ocultar / Ver definición completa": se pliega y despliega aquí mismo.
   const more = body.querySelector('.coco-more');
   if (more) {
     const details = body.querySelector('.coco-details');
