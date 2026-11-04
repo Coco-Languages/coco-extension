@@ -167,10 +167,6 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     </div>
     ${levelChip || verdictChip || noBandChip ? `<div class="coco-chips">${levelChip}${noBandChip}${verdictChip}</div>` : ''}
     ${reason}`;
-  // la definición (el matiz) se muestra abierta en cuanto llega: es poca y va debajo de los botones,
-  // que solo aparecen con la respuesta completa (Michael, 2026-11-04). Se puede plegar.
-  // Igual que terms/show en la app.
-  const openDetails = true;
 
   // La respuesta llegó entera (acepción reusada: sin cabeza antes, todavía se ve "Buscando…"): la cabeza
   // va al instante y el resto entra un momento después, para que igual se lea en capas. Igual que
@@ -195,8 +191,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     </div>
     ${capturable ? `<div class="coco-mynote-box">${noteHtml(term.note)}</div>` : ''}
     ${hasDetails(response) || examples.length ? `
-      <button class="coco-more" type="button" aria-expanded="${openDetails}">${t(openDetails ? 'hideDefinition' : 'showDefinition')}</button>
-      <div class="coco-details" ${openDetails ? '' : 'hidden'}>
+      <div class="coco-details">
         <div class="coco-langs">
           <button class="coco-lang-btn coco-lang-btn--active" type="button" data-view="target">${t('viewTarget')}</button>
           <button class="coco-lang-btn" type="button" data-view="native">${t('viewNative')}</button>
@@ -215,15 +210,9 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     </div>
   `;
 
-  // "Ocultar / Ver definición completa": se pliega y despliega aquí mismo.
-  const more = body.querySelector('.coco-more');
-  if (more) {
-    const details = body.querySelector('.coco-details');
-    more.addEventListener('click', () => {
-      details.hidden = !details.hidden;
-      more.setAttribute('aria-expanded', String(!details.hidden));
-      more.textContent = details.hidden ? t('showDefinition') : t('hideDefinition');
-    });
+  // La definición completa (el matiz) va siempre a la vista debajo de los botones, sin pliegue ni
+  // scroll propio: se lee con el scroll de la página (Michael, 2026-11-04). Igual que terms/show.
+  if (body.querySelector('.coco-details')) {
     body.querySelectorAll('.coco-lang-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         body.querySelectorAll('.coco-lang-btn').forEach((b) => b.classList.toggle('coco-lang-btn--active', b === btn));
@@ -507,8 +496,7 @@ const CSS = `
 .coco-sense-examples { margin: 4px 0 0; padding-left: 18px; }
 .coco-sense-examples li { margin-bottom: 4px; font-style: italic; }
 .coco-sense-source { margin-left: 4px; color: #898d92; font-size: 11px; font-style: normal; }
-.coco-more { display: block; margin-top: 12px; background: none; border: 0; padding: 0; color: #5f9dff; font-size: 13px; font-weight: 600; cursor: pointer; }
-.coco-details { margin-top: 8px; max-height: 45vh; overflow-y: auto; border-top: 1px solid #2b3140; padding-top: 8px; font-size: 13px; }
+.coco-details { margin-top: 12px; border-top: 1px solid #2b3140; padding-top: 8px; font-size: 13px; }
 .coco-details p { margin: 0 0 8px; }
 .coco-langs { display: inline-flex; gap: 2px; background: #12161d; border-radius: 999px; padding: 2px; margin-bottom: 8px; }
 .coco-lang-btn { background: none; border: 0; color: #9aa4b2; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }

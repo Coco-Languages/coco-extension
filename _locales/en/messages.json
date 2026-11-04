@@ -165,12 +165,6 @@
   "toList": {
     "message": "To my list"
   },
-  "showDefinition": {
-    "message": "See full definition ▾"
-  },
-  "hideDefinition": {
-    "message": "Hide definition ▴"
-  },
   "viewTarget": {
     "message": "Target"
   },
