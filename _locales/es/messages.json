@@ -360,5 +360,8 @@
   },
   "noteSave": {
     "message": "Guardar nota"
+  },
+  "openOption": {
+    "message": "Ver esta palabra"
   }
 }
