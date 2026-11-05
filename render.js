@@ -180,6 +180,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
 
   body.innerHTML = `
     ${head}
+    ${layered ? `<div class="coco-loading coco-nuance coco-layered-wait">${t('nuanceComing')}</div>` : ''}
     ${sense && sense.rejectable ? `<button class="coco-other-sense" type="button">${t('otherSense')}</button>` : ''}
     <div class="coco-actions">
       ${!capturable ? '' : term.state === 'learned'
@@ -222,6 +223,8 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
   }
 
   body.classList.toggle('coco-layered', layered);
+  // "Llega el matiz…" mientras dura la pausa, como en el flujo en dos tiempos
+  if (layered) setTimeout(() => body.querySelector('.coco-layered-wait')?.remove(), 1000);
 
   // abre ESTA entrada en la webapp (antes llevaba a la lista, donde no está si no la agregaste)
   send('config').then(({webBase}) => {
@@ -444,7 +447,7 @@ const CSS = `
 .coco-nuance { margin-top: 8px; }
 /* respuesta entera de una vez: la cabeza al instante, lo demás 1 s después con un fundido de 0,4 s
    (1,4 s en total, como la app; Michael, 2026-11-04) */
-.coco-layered > :not(.coco-headword, .coco-notice, .coco-gloss, .coco-chips, .coco-reason) {
+.coco-layered > :not(.coco-headword, .coco-notice, .coco-gloss, .coco-chips, .coco-reason, .coco-layered-wait) {
   animation: coco-fill-in .4s ease-out 1s both;
 }
 @keyframes coco-fill-in { from { opacity: 0; transform: translateY(4px); } }
