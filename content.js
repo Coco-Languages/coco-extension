@@ -163,7 +163,7 @@ function runSearch(popover) {
   // remember: también queda como la última búsqueda del popup del ícono
   searchStreaming({...lastSelection, remember: true}, (head) => renderResult(popover, head))
     .then((data) => renderResult(popover, data))
-    .catch((error) => renderError(popover, error.message));
+    .catch((error) => { reportBug(error); renderError(popover, error.message); });
 }
 
 // Selector de idioma, al estilo del "Guardar en tablero" de Pinterest. Solo aparece si el usuario

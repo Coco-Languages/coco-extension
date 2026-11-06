@@ -144,6 +144,7 @@ function showResult(data, word, context) {
 }
 
 function showError(error) {
+  reportBug(error);
   const message = error.message || error;
   $('result').hidden = false;
   $('result').innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`;
