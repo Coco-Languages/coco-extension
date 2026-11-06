@@ -165,12 +165,6 @@
   "toList": {
     "message": "À ma liste"
   },
-  "showDefinition": {
-    "message": "Voir la définition complète ▾"
-  },
-  "hideDefinition": {
-    "message": "Masquer la définition ▴"
-  },
   "viewTarget": {
     "message": "Cible"
   },
