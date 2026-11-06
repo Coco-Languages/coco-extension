@@ -168,6 +168,11 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     ${levelChip || verdictChip || noBandChip ? `<div class="coco-chips">${levelChip}${noBandChip}${verdictChip}</div>` : ''}
     ${reason}`;
 
+  // La respuesta llegó entera (acepción reusada: sin cabeza antes, todavía se ve "Buscando…"): la cabeza
+  // va al instante y el resto entra un momento después, para que igual se lea en capas. Igual que
+  // .aidict-result--layered en la app.
+  const layered = !data.partial && Boolean(body.querySelector('.coco-loading:not(.coco-nuance)'));
+
   if (data.partial) {
     body.innerHTML = `${head}<div class="coco-loading coco-nuance">${t('nuanceComing')}</div>`;
     return;
@@ -175,6 +180,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
 
   body.innerHTML = `
     ${head}
+    ${layered ? `<div class="coco-loading coco-nuance coco-layered-wait">${t('nuanceComing')}</div>` : ''}
     ${sense && sense.rejectable ? `<button class="coco-other-sense" type="button">${t('otherSense')}</button>` : ''}
     <div class="coco-actions">
       ${!capturable ? '' : term.state === 'learned'
@@ -215,6 +221,10 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
       });
     });
   }
+
+  body.classList.toggle('coco-layered', layered);
+  // "Llega el matiz…" mientras dura la pausa, como en el flujo en dos tiempos
+  if (layered) setTimeout(() => body.querySelector('.coco-layered-wait')?.remove(), 1000);
 
   // abre ESTA entrada en la webapp (antes llevaba a la lista, donde no está si no la agregaste)
   send('config').then(({webBase}) => {
@@ -435,6 +445,12 @@ const CSS = `
 /* "Buscando…" y "Llega el matiz…" laten igual (como el botón de buscar en la app) */
 .coco-loading { animation: coco-pulse 1.2s ease-in-out infinite; }
 .coco-nuance { margin-top: 8px; }
+/* respuesta entera de una vez: la cabeza al instante, lo demás 1 s después con un fundido de 0,4 s
+   (1,4 s en total, como la app; Michael, 2026-11-04) */
+.coco-layered > :not(.coco-headword, .coco-notice, .coco-gloss, .coco-chips, .coco-reason, .coco-layered-wait) {
+  animation: coco-fill-in .4s ease-out 1s both;
+}
+@keyframes coco-fill-in { from { opacity: 0; transform: translateY(4px); } }
 @keyframes coco-pulse { 50% { opacity: 0.4; } }
 .coco-error { color: #ffa8a8; }
 .coco-notice { font-size: 12px; color: #9aa4b2; margin-bottom: 6px; }
