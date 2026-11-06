@@ -11,5 +11,6 @@ zip_path="../coco-capture-$version.zip"
 rm -f "$zip_path"
 zip -qr -X "$zip_path" manifest.json background.js content.js render.js popup.js popup.html _locales -x '*.DS_Store'
 
-echo "Listo: $(cd .. && pwd)/coco-capture-$version.zip"
-echo "¿Ya subiste la versión $version? Si sí, sube \"version\" en manifest.json antes de empaquetar."
+echo "Ready: $(cd .. && pwd)/coco-capture-$version.zip"
+echo "Next: upload it in the Chrome Web Store dashboard (Package → Upload new package)."
+echo "Only if the store says version $version already exists: bump \"version\" in manifest.json and run bin/package again."
