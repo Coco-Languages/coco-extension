@@ -112,6 +112,11 @@ function send(type, payload) {
 //   data.partial: es solo la cabeza de una búsqueda en dos tiempos (searchStreaming): gloss, etiquetas
 //   y banda, sin botones; el resto llega con la respuesta completa
 // onSearch(word, context): abre una opción de "¿cómo digo?" como búsqueda normal (la pinta quien llama).
+// lo buscado sin signos en los extremos: espejo de CaptureSearch.normalized_term en la app
+function normalizedTerm(text) {
+  return String(text || '').trim().replace(/^[¿¡"'«“\s]+|[?!.,;:"'»”\s]+$/g, '');
+}
+
 function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChange, onError, onSearch}) {
   const term = data.captured_term || {};
   const response = data.response || {};
@@ -135,7 +140,12 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     ? `<div class="coco-headword">${escapeHtml(term.term)}${differs && !response.analyzed_unit
       ? ` <span class="coco-headword-form">(${escapeHtml(formText)})</span>` : ''}</div>`
     : '';
-  const unit = differs && response.analyzed_unit
+  // solo si la unidad analizada difiere de lo buscado, ignorando signos y mayúsculas en los extremos,
+  // como terms/show en la app; antes bastaba con que la entrada difiriera de la selección cruda y
+  // salía "Se analiza threads" buscando "threads" (Michael, 2026-11-06)
+  const searched = normalizedTerm(searchedWord);
+  const analyzed = String(response.analyzed_unit || '').trim();
+  const unit = searched && analyzed && searched.toLowerCase() !== analyzed.toLowerCase()
     ? `<div class="coco-notice">${t('analyzing', `<b>${escapeHtml(term.term)}</b>`)}</div>` : '';
   // Sin oración la IA da el sentido más común (o cae en tu entrada de antes): puede no ser el buscado.
   // Espejo de app/views/dictionary/_no_context_note.html.erb en Coco-Languages/coco.
@@ -196,8 +206,8 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     ${unit}
     ${noContextNote}
     <div class="coco-gloss">
-      ${gloss.disambiguator ? `<div class="coco-disambiguator">${escapeHtml(gloss.disambiguator)}</div>` : ''}
-      <div class="coco-translation">${escapeHtml(gloss.translation || term.translation || '')}</div>
+      ${native ? '' : `${gloss.disambiguator ? `<div class="coco-disambiguator">${escapeHtml(gloss.disambiguator)}</div>` : ''}
+      <div class="coco-translation">${escapeHtml(gloss.translation || term.translation || '')}</div>`}
       ${usage ? `<div class="coco-usage">${usage}</div>` : ''}
     </div>
     ${levelChip || verdictChip || noBandChip ? `<div class="coco-chips">${levelChip}${noBandChip}${verdictChip}</div>` : ''}
