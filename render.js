@@ -111,7 +111,8 @@ function send(type, payload) {
 //   onError(message)
 //   data.partial: es solo la cabeza de una búsqueda en dos tiempos (searchStreaming): gloss, etiquetas
 //   y banda, sin botones; el resto llega con la respuesta completa
-function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChange, onError}) {
+// onSearch(word, context): abre una opción de "¿cómo digo?" como búsqueda normal (la pinta quien llama).
+function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChange, onError, onSearch}) {
   const term = data.captured_term || {};
   const response = data.response || {};
   const gloss = response.short_gloss || {};
@@ -144,8 +145,13 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
 
   // ¿Qué tan común? ¿Vale mi tiempo ahora? El veredicto lo calcula el backend (CaptureVerdict)
   // cruzando la banda de frecuencia con tu nivel; aquí solo se pinta.
-  const rec = term.recommendation || {};
-  const level = levelInfo(term.frequency_level);
+  // "¿Cómo digo?": cada opción lleva su banda y se agrega desde su propia entrada (renderDetails).
+  // Aquí no hay banda ni "al mazo": eran solo de la primera opción. Igual que terms/show en la app;
+  // las entradas viejas que ya estaban en la lista conservan sus botones.
+  const native = response.detected_case === 'native_language';
+  const optionsOnly = native && !['on_list', 'learned'].includes(term.state);
+  const rec = native ? {} : term.recommendation || {};
+  const level = native ? null : levelInfo(term.frequency_level);
   const levelChip = level
     ? `<span class="coco-chip coco-chip--level ${rec.verdict ? '' : `coco-chip--band-${bandTier(term.frequency_level)}`}" tabindex="0" data-tip="${escapeHtml(`${t('levelTip', String(term.frequency_level))}\n${level[2]}`)}">${level[0]} · ${level[1]}<span class="coco-tip-icon">ⓘ</span></span>`
     : '';
@@ -159,13 +165,13 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
   const primary = rec.verdict === 'deck_now' ? 'deck' : 'list';
 
   // Sin banda: se dice por qué (espejo de noBandReason en levels.js de la webapp).
-  const noBand = term.frequency_level != null ? null
+  const noBand = native || term.frequency_level != null ? null
     : term.detected_case === 'unrecognizable' ? t('noBandUnrecognizable')
     : term.detected_case === 'other_language' ? `${t('noBandOtherLanguage')}${term.other_language_name ? ` · ${term.other_language_name}` : ''}`
     : term.detected_case ? t('noBandProperNoun') : null;
   const noBandChip = noBand ? `<span class="coco-chip">${escapeHtml(noBand)}</span>` : '';
   // lo que no se reconoce o está en otro idioma no entra a la lista ni al mazo
-  const capturable = !['unrecognizable', 'other_language'].includes(term.detected_case);
+  const capturable = !['unrecognizable', 'other_language'].includes(term.detected_case) && !optionsOnly;
 
   // Con la deduplicación, volver a buscar algo que ya tenías devuelve esa misma entrada.
   const already = {
@@ -176,7 +182,8 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
   // todos los registros ("no mames": vulgar, slang), la advertencia más importante primero;
   // servidores viejos mandan solo `register`
   const registers = term.registers || (term.register ? [term.register] : []);
-  const usage = [
+  // en "¿cómo digo?" las advertencias van en cada opción (eran las de la primera)
+  const usage = native ? '' : [
     ...registers.filter((r) => REGISTER_KEY[r]).map((r) =>
       `<span class="coco-chip ${['vulgar', 'offensive'].includes(r) ? 'coco-chip--warning' : ''}">${t(REGISTER_KEY[r])}</span>`),
     term.region ? `<span class="coco-chip">${escapeHtml(term.region)}</span>` : '',
@@ -254,6 +261,17 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
   // "Llega el matiz…" mientras dura la pausa, como en el flujo en dos tiempos
   if (layered) setTimeout(() => body.querySelector('.coco-layered-wait')?.remove(), 1000);
 
+  // una opción de "¿cómo digo?" se abre como búsqueda normal, con tu oración en el idioma meta
+  const detailsBody = body.querySelector('.coco-details-body');
+  if (detailsBody && onSearch) {
+    detailsBody.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-option]');
+      if (!button) return;
+      const op = (response.translation_options || [])[Number(button.dataset.option)];
+      if (op) onSearch(op.target_phrase, op.sentence_in_target || '');
+    });
+  }
+
   // abre ESTA entrada en la webapp (antes llevaba a la lista, donde no está si no la agregaste)
   send('config').then(({webBase}) => {
     const link = body.querySelector('.coco-link');
@@ -269,7 +287,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
       otherSense.textContent = t('searchingOtherSense');
       send('otherSense', {termId: term.id})
         .then((fresh) => {
-          renderResultInto(body, fresh, {searchedWord, noContext, onSaved, onChange, onError});
+          renderResultInto(body, fresh, {searchedWord, noContext, onSaved, onChange, onError, onSearch});
           if (onChange) onChange(fresh, term.id);
         })
         .catch((error) => { reportBug(error); if (onError) onError(error.message); });
@@ -352,6 +370,18 @@ function wireNote(box, term, onChange) {
 // La definición completa, en versión simplificada de ResultView.jsx de la webapp. view: 'target'
 // (en el idioma que aprendes) | 'native'. Los ejemplos ya son pares oración/traducción: se pintan
 // igual en las dos vistas.
+// La banda, los registros (menos "neutral") y la región de una opción de "¿cómo digo?".
+function optionChips(op) {
+  const level = levelInfo(op.frequency_level);
+  const chips = [
+    level ? `<span class="coco-chip coco-chip--level coco-chip--band-${bandTier(op.frequency_level)}" tabindex="0" data-tip="${escapeHtml(`${t('levelTip', String(op.frequency_level))}\n${level[2]}`)}">${level[0]} · ${level[1]}</span>` : '',
+    ...(op.registers || []).filter((r) => REGISTER_KEY[r] && r !== 'neutral').map((r) =>
+      `<span class="coco-chip ${['vulgar', 'offensive'].includes(r) ? 'coco-chip--warning' : ''}">${t(REGISTER_KEY[r])}</span>`),
+    op.region ? `<span class="coco-chip">${escapeHtml(op.region)}</span>` : '',
+  ].join('');
+  return chips ? `<div class="coco-chips coco-option-chips">${chips}</div>` : '';
+}
+
 function hasDetails(response) {
   return Boolean(
     (response.detected_case === 'target_language' && response.meaning) ||
@@ -362,10 +392,17 @@ function hasDetails(response) {
 
 function renderDetails(response, view) {
   if (response.detected_case === 'native_language') {
-    return `<ol class="coco-options">${(response.translation_options || []).map((op) => `
+    // cada opción es su propia palabra: su banda, sus advertencias y, a un toque, su entrada normal.
+    // Espejo de app/views/dictionary/_result.html.erb en Coco-Languages/coco.
+    return `<ol class="coco-options">${(response.translation_options || []).map((op, i) => `
       <li>
-        <div class="coco-option-phrase">${escapeHtml(op.target_phrase)}</div>
+        <button class="coco-option-open" type="button" data-option="${i}">
+          <span class="coco-option-phrase">${escapeHtml(op.target_phrase)}</span>
+          <span class="coco-option-see">${t('openOption')} →</span>
+        </button>
         <div class="coco-muted">${escapeHtml(op.native_translation)}</div>
+        ${optionChips(op)}
+        ${op.sentence_in_target && view !== 'native' ? `<div class="coco-option-sentence">“${escapeHtml(op.sentence_in_target)}”</div>` : ''}
         <div class="coco-note">${view === 'both'
           ? `${escapeHtml(op.usage_note_target_lang)}<br><span class="coco-muted">${escapeHtml(op.usage_note_native_lang)}</span>`
           : escapeHtml(view === 'native' ? op.usage_note_native_lang : op.usage_note_target_lang)}</div>
@@ -539,6 +576,10 @@ const CSS = `
 .coco-examples, .coco-options { margin: 0; padding-left: 18px; }
 .coco-examples li, .coco-options li { margin-bottom: 6px; }
 .coco-option-phrase { font-weight: 700; }
+.coco-option-open { all: unset; cursor: pointer; display: flex; align-items: baseline; gap: 8px; }
+.coco-option-see { color: #4f8cff; font-size: 12px; }
+.coco-option-chips { margin-top: 4px; }
+.coco-option-sentence { font-style: italic; color: #aeb6bf; margin-top: 4px; }
 .coco-note { color: #ced4da; font-size: 12px; margin-top: 2px; }
 .coco-mynote-box { margin-top: 10px; }
 .coco-mynote { display: flex; align-items: baseline; gap: 8px; width: 100%; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; }

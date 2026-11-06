@@ -133,6 +133,13 @@ function showResult(data, word, context) {
     noContext: !context,
     onChange: rememberResult,
     onError: (message) => ($('result').innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`),
+    // una opción de "¿cómo digo?": se busca como palabra normal, con su oración
+    onSearch: (word, optionContext) => {
+      setMode('meaning');
+      $('word').value = word;
+      $('context').value = optionContext;
+      $('search-form').requestSubmit();
+    },
   });
 }
 

@@ -196,6 +196,13 @@ function renderResult(popover, data) {
     onSaved: () => setTimeout(clearUI, 1200),
     onChange: (fresh, termId) => send('updateLastSearch', {data: fresh, termId}).catch(() => {}),
     onError: (message) => renderError(popover, message),
+    // una opción de "¿cómo digo?": se busca aquí mismo como palabra normal, con su oración
+    onSearch: (word, context) => {
+      // sin url: la oración la escribió la IA, no viene de esta página
+      lastSelection = {...lastSelection, word, context, mode: 'meaning', url: undefined};
+      popover.querySelector('.coco-term').textContent = word;
+      runSearch(popover);
+    },
   });
 }
 
