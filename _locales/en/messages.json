@@ -357,5 +357,11 @@
   },
   "openOption": {
     "message": "See entry"
+  },
+  "addOptionCard": {
+    "message": "+ Card"
+  },
+  "optionInDeck": {
+    "message": "✓ In deck"
   }
 }

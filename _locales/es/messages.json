@@ -357,5 +357,11 @@
   },
   "openOption": {
     "message": "Ver entrada"
+  },
+  "addOptionCard": {
+    "message": "+ Carta"
+  },
+  "optionInDeck": {
+    "message": "✓ En el mazo"
   }
 }

@@ -357,5 +357,11 @@
   },
   "openOption": {
     "message": "Voir l’entrée"
+  },
+  "addOptionCard": {
+    "message": "+ Carte"
+  },
+  "optionInDeck": {
+    "message": "✓ Dans le paquet"
   }
 }
