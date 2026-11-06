@@ -54,6 +54,7 @@ y recarga la pestaña donde estés probando.
 | ¿Algo raro? | `POST /api/v1/reports` (`captured_term_id`, `note`; guarda un `Report`, se revisa en `/admin/busquedas` de `coco`) |
 | Login | `POST /login` (el JWT vuelve en el header `authorization`) |
 | Idiomas | `GET /api/v1/my_languages` |
+| Errores de la extensión (bugs de JS) | `POST /api/v1/client_errors` (`message`, `stack`, `context` popover/popup/background, `version`; el servidor los reenvía a Sentry con `source: extension`). Lo manda `background.js`; `render.js` atrapa los del popover y el popup. Solo app nueva; un servidor viejo contesta 404 y no pasa nada |
 
 `captured_terms.context_url` ya existía, así que la URL de origen no necesitó migración.
 

@@ -65,6 +65,34 @@ function searchStreaming(payload, onHead) {
   });
 }
 
+// Errores de la extensión → Sentry, vía el servidor (POST /api/v1/client_errors, lo manda
+// background.js): sin el SDK de Sentry (~80 KB) ni permiso para otro dominio. El servidor les pone
+// source: extension, la versión y dónde pasó (popover o popup).
+const ERROR_CONTEXT = location.protocol === 'chrome-extension:' ? 'popup' : 'popover';
+
+function reportError(error) {
+  try {
+    chrome.runtime.sendMessage({type: 'reportError', payload: {message: error.message, stack: error.stack, context: ERROR_CONTEXT}},
+      () => void chrome.runtime.lastError);
+  } catch (_) {} // la extensión se recargó: ya no hay a quién avisar
+}
+
+// Los errores que atrapamos para mostrar un aviso: solo los bugs de nuestro código (TypeError,
+// ReferenceError...). Los del API llegan como Error a secas y el servidor ya los reporta.
+function reportBug(error) {
+  if (error && error.stack && error.name && error.name !== 'Error') reportError(error);
+}
+
+// Los que nadie atrapa, solo si vienen de nuestros archivos (no de la página donde vive el popover).
+const OUR_FILES = chrome.runtime.getURL('');
+window.addEventListener('error', (event) => {
+  if (event.error && String(event.filename || event.error.stack).includes(OUR_FILES)) reportError(event.error);
+});
+window.addEventListener('unhandledrejection', (event) => {
+  const reason = event.reason;
+  if (reason && String(reason.stack).includes(OUR_FILES)) reportError(reason);
+});
+
 function send(type, payload) {
   return new Promise((resolve, reject) => {
     chrome.runtime.sendMessage({type, payload}, (res) => {
@@ -244,7 +272,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
           renderResultInto(body, fresh, {searchedWord, noContext, onSaved, onChange, onError});
           if (onChange) onChange(fresh, term.id);
         })
-        .catch((error) => onError && onError(error.message));
+        .catch((error) => { reportBug(error); if (onError) onError(error.message); });
     });
   }
 
@@ -263,7 +291,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
         reportOpen.remove();
         report.outerHTML = `<div class="coco-report-thanks">${t('reportThanks')}</div>`;
       })
-      .catch((error) => onError && onError(error.message));
+      .catch((error) => { reportBug(error); if (onError) onError(error.message); });
   });
 
   // Tu nota sobre la entrada: a un toque se abre para escribir; se guarda en el servidor.
@@ -284,7 +312,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
           if (onChange) onChange(data, term.id);
           if (onSaved) onSaved(action);
         })
-        .catch((error) => onError && onError(error.message));
+        .catch((error) => { reportBug(error); if (onError) onError(error.message); });
     });
   });
 }

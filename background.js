@@ -197,7 +197,36 @@ async function updateLastSearch({data, termId}) {
   return {};
 }
 
-const HANDLERS = {search, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, toDeck, report, login, logout, languages, setLanguage, config: () => config()};
+// Errores de la extensión → POST /api/v1/client_errors → Sentry (el servidor les pone
+// source: extension). Sin sesión también se mandan. Cada error, una vez por vida del service
+// worker y hasta 20, para que un bucle no llene Sentry.
+const reported = new Set();
+
+async function reportError({message, stack, context}) {
+  const key = `${context}|${message}`;
+  if (reported.has(key) || reported.size >= 20) return {};
+  reported.add(key);
+  const {apiBase, token} = await config();
+  await fetch(apiBase + '/api/v1/client_errors', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', ...(token ? {Authorization: token} : {})},
+    body: JSON.stringify({message, stack, context, version: chrome.runtime.getManifest().version}),
+  }).catch(() => {});
+  return {};
+}
+
+// Solo bugs (TypeError, ReferenceError...): los errores del API son Error a secas y el servidor ya los ve.
+function reportBug(error) {
+  if (error && error.name && error.name !== 'Error') reportError({message: error.message, stack: error.stack, context: 'background'});
+}
+
+self.addEventListener('error', (event) => reportError({message: event.message, stack: event.error && event.error.stack, context: 'background'}));
+self.addEventListener('unhandledrejection', (event) => {
+  const reason = event.reason || {};
+  reportError({message: reason.message || String(event.reason), stack: reason.stack, context: 'background'});
+});
+
+const HANDLERS = {reportError, search, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, toDeck, report, login, logout, languages, setLanguage, config: () => config()};
 
 // searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
 chrome.runtime.onConnect.addListener((port) => {
@@ -212,7 +241,7 @@ chrome.runtime.onConnect.addListener((port) => {
     keep(null);
     searchStream(search, (head) => post({head}))
       .then((data) => { keep(data); post({ok: true, data}); })
-      .catch((error) => { keep({error: error.message}); post({ok: false, error: error.message}); });
+      .catch((error) => { reportBug(error); keep({error: error.message}); post({ok: false, error: error.message}); });
   });
 });
 
@@ -222,7 +251,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 
   handler(msg.payload || {})
     .then((data) => sendResponse({ok: true, data}))
-    .catch((error) => sendResponse({ok: false, error: error.message}));
+    .catch((error) => { reportBug(error); sendResponse({ok: false, error: error.message}); });
 
   return true; // respuesta asíncrona
 });
