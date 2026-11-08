@@ -196,7 +196,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
   const usage = native ? '' : [
     ...registers.filter((r) => REGISTER_KEY[r]).map((r) =>
       `<span class="coco-chip ${['vulgar', 'offensive'].includes(r) ? 'coco-chip--warning' : ''}">${t(REGISTER_KEY[r])}</span>`),
-    term.region ? `<span class="coco-chip">${escapeHtml(term.region)}</span>` : '',
+    term.region ? `<span class="coco-chip coco-chip--region">📍 ${escapeHtml(term.region)}</span>` : '',
     // en "¿cómo digo?" la cabeza es una palabra de tu idioma: ahí no va
     response.detected_case === 'native_language' ? '' : understoodChip(response, term.region || response.region),
   ].join('');
@@ -409,7 +409,7 @@ function optionChips(op) {
     level ? `<span class="coco-chip coco-chip--level coco-chip--band-${bandTier(op.frequency_level)}" tabindex="0" data-tip="${escapeHtml(`${t('levelTip', String(op.frequency_level))}\n${level[2]}`)}">${level[0]} · ${level[1]}</span>` : '',
     ...(op.registers || []).filter((r) => REGISTER_KEY[r] && r !== 'neutral').map((r) =>
       `<span class="coco-chip ${['vulgar', 'offensive'].includes(r) ? 'coco-chip--warning' : ''}">${t(REGISTER_KEY[r])}</span>`),
-    op.region ? `<span class="coco-chip">${escapeHtml(op.region)}</span>` : '',
+    op.region ? `<span class="coco-chip coco-chip--region">📍 ${escapeHtml(op.region)}</span>` : '',
   ].join('');
   return chips ? `<div class="coco-chips coco-option-chips">${chips}</div>` : '';
 }
@@ -586,6 +586,8 @@ const CSS = `
 .coco-chip--band-rare { background: rgba(247,103,7,.18); color: #ff8a4c; }
 .coco-usage { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .coco-chip--warning { background: rgba(250,82,82,.18); color: #ff8787; }
+/* región: resalta como advertencia (fuera de ahí puede no usarse); 📍 y no bandera, como la app */
+.coco-chip--region { background: rgba(32,201,151,.16); color: #63e6be; }
 .coco-chip--understood-almost_all { background: rgba(18,184,134,.18); color: #38d9a9; }
 .coco-chip--understood-many { background: rgba(252,199,40,.2); color: #fcc728; }
 .coco-chip--understood-few { background: rgba(250,82,82,.18); color: #ff8787; }
