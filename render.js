@@ -206,8 +206,8 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     ${unit}
     ${noContextNote}
     <div class="coco-gloss">
-      ${native ? '' : `${gloss.disambiguator ? `<div class="coco-disambiguator">${escapeHtml(gloss.disambiguator)}</div>` : ''}
-      <div class="coco-translation">${escapeHtml(gloss.translation || term.translation || '')}</div>`}
+      ${native ? '' : `<div class="coco-translation">${escapeHtml(gloss.translation || term.translation || '')}</div>
+      ${gloss.disambiguator ? `<div class="coco-disambiguator">${escapeHtml(gloss.disambiguator)}</div>` : ''}`}
       ${usage ? `<div class="coco-usage">${usage}</div>` : ''}
     </div>
     ${levelChip || verdictChip || noBandChip ? `<div class="coco-chips">${levelChip}${noBandChip}${verdictChip}</div>` : ''}
@@ -556,11 +556,12 @@ const CSS = `
 @keyframes coco-pulse { 50% { opacity: 0.4; } }
 .coco-error { color: #ffa8a8; }
 .coco-notice { font-size: 12px; color: #9aa4b2; margin-bottom: 6px; }
-/* arriba la seña en el idioma meta (pensar en el idioma), abajo tu idioma; las dos claras
-   (Michael, 2026-11-04). Igual que _gloss en la app. Sin seña, la traducción va sola. */
-.coco-disambiguator { color: #f2f4f7; font-size: 15px; font-weight: 500; line-height: 1.3; }
-.coco-translation { font-weight: 600; font-size: 15px; }
-.coco-disambiguator + .coco-translation { margin-top: 3px; color: #c9d1db; font-size: 14px; font-style: italic; }
+/* arriba tu idioma, grande (se entiende de un vistazo); abajo la seña en el idioma meta, más
+   chica y atenuada (Michael, 2026-11-08). Igual que _gloss en la app. */
+.coco-translation { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.coco-disambiguator { color: #f2f4f7; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.coco-translation:empty { display: none; }
+.coco-translation + .coco-disambiguator { margin-top: 3px; color: #c9d1db; font-size: 14px; font-weight: 400; }
 .coco-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .coco-btn {
   background: #2b3140; color: #f2f4f7; border: 0; border-radius: 8px;
