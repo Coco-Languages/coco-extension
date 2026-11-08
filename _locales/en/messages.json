@@ -160,7 +160,7 @@
     "message": "Already on your list"
   },
   "toDeck": {
-    "message": "To deck"
+    "message": "Add to deck"
   },
   "toList": {
     "message": "To my list"
@@ -357,5 +357,8 @@
   },
   "openOption": {
     "message": "See entry"
+  },
+  "optionInDeck": {
+    "message": "✓ In deck"
   }
 }

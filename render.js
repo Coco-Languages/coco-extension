@@ -155,11 +155,11 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
 
   // ¿Qué tan común? ¿Vale mi tiempo ahora? El veredicto lo calcula el backend (CaptureVerdict)
   // cruzando la banda de frecuencia con tu nivel; aquí solo se pinta.
-  // "¿Cómo digo?": cada opción lleva su banda y se agrega desde su propia entrada (renderDetails).
+  // "¿Cómo digo?": cada opción lleva su banda y su "+ Carta" (renderDetails).
   // Aquí no hay banda ni "al mazo": eran solo de la primera opción. Igual que terms/show en la app;
   // las entradas viejas que ya estaban en la lista conservan sus botones.
   const native = response.detected_case === 'native_language';
-  const optionsOnly = native && !['on_list', 'learned'].includes(term.state);
+  const optionsOnly = native && term.state !== 'on_list';
   const rec = native ? {} : term.recommendation || {};
   const level = native ? null : levelInfo(term.frequency_level);
   const levelChip = level
@@ -243,7 +243,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
           <button class="coco-lang-btn" type="button" data-view="native">${t('viewNative')}</button>
           <button class="coco-lang-btn" type="button" data-view="both">${t('viewBoth')}</button>
         </div>
-        <div class="coco-details-body">${renderDetails(response, 'target')}</div>
+        <div class="coco-details-body">${renderDetails(response, 'target', term)}</div>
         ${renderExamples(examples)}
       </div>` : ''}
     <div class="coco-foot">
@@ -262,7 +262,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     body.querySelectorAll('.coco-lang-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         body.querySelectorAll('.coco-lang-btn').forEach((b) => b.classList.toggle('coco-lang-btn--active', b === btn));
-        body.querySelector('.coco-details-body').innerHTML = renderDetails(response, btn.dataset.view);
+        body.querySelector('.coco-details-body').innerHTML = renderDetails(response, btn.dataset.view, term);
       });
     });
   }
@@ -271,12 +271,34 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
   // "Llega el matiz…" mientras dura la pausa, como en el flujo en dos tiempos
   if (layered) setTimeout(() => body.querySelector('.coco-layered-wait')?.remove(), 1000);
 
-  // una opción de "¿cómo digo?" se abre como búsqueda normal, con tu oración en el idioma meta
+  // "¿Cómo digo?": "+ Carta" manda esa opción directo al mazo (sin IA; la carta la arma el servidor,
+  // FlashcardCandidates); "Ver entrada" la abre como búsqueda normal, con tu oración en el idioma meta.
   const detailsBody = body.querySelector('.coco-details-body');
-  if (detailsBody && onSearch) {
+  if (detailsBody) {
     detailsBody.addEventListener('click', (event) => {
+      const cardButton = event.target.closest('[data-option-card]');
+      if (cardButton) {
+        const index = Number(cardButton.dataset.optionCard);
+        const op = (response.translation_options || [])[index];
+        cardButton.disabled = true;
+        cardButton.textContent = t('saving');
+        send('toDeck', {termId: term.id, option: index})
+          .then(() => {
+            term.options_in_deck = [...(term.options_in_deck || []), op.target_phrase];
+            term.state = 'learned';
+            cardButton.outerHTML = `<span class="coco-option-card coco-option-card--done">${t('optionInDeck')}</span>`;
+            if (onChange) onChange(data, term.id);
+          })
+          .catch((error) => {
+            cardButton.disabled = false;
+            cardButton.textContent = t('toDeck');
+            reportBug(error);
+            if (onError) onError(error.message);
+          });
+        return;
+      }
       const button = event.target.closest('[data-option]');
-      if (!button) return;
+      if (!button || !onSearch) return;
       const op = (response.translation_options || [])[Number(button.dataset.option)];
       if (op) onSearch(op.target_phrase, op.sentence_in_target || '');
     });
@@ -400,22 +422,27 @@ function hasDetails(response) {
   );
 }
 
-function renderDetails(response, view) {
+function renderDetails(response, view, term = {}) {
   if (response.detected_case === 'native_language') {
-    // cada opción es su propia palabra: su banda, sus advertencias y, a un toque, su entrada normal.
+    // cada opción es su propia fila: su banda, sus advertencias, "+ Carta" (directo al mazo como
+    // traducción) y, más abajo y discreto, "Ver entrada" (la búsqueda normal, para profundizar).
     // Espejo de app/views/dictionary/_result.html.erb en Coco-Languages/coco.
+    const inDeck = term.options_in_deck || [];
     return `<ol class="coco-options">${(response.translation_options || []).map((op, i) => `
       <li>
-        <button class="coco-option-open" type="button" data-option="${i}">
+        <div class="coco-option-head">
           <span class="coco-option-phrase">${escapeHtml(op.target_phrase)}</span>
-          <span class="coco-option-see">${t('openOption')} →</span>
-        </button>
+          ${!term.id || !op.target_phrase ? '' : inDeck.includes(op.target_phrase)
+            ? `<span class="coco-option-card coco-option-card--done">${t('optionInDeck')}</span>`
+            : `<button class="coco-option-card" type="button" data-option-card="${i}">${t('toDeck')}</button>`}
+        </div>
         <div class="coco-muted">${escapeHtml(op.native_translation)}</div>
         ${optionChips(op)}
         ${op.sentence_in_target && view !== 'native' ? `<div class="coco-option-sentence">“${escapeHtml(op.sentence_in_target)}”</div>` : ''}
         <div class="coco-note">${view === 'both'
           ? `${escapeHtml(op.usage_note_target_lang)}<br><span class="coco-muted">${escapeHtml(op.usage_note_native_lang)}</span>`
           : escapeHtml(view === 'native' ? op.usage_note_native_lang : op.usage_note_target_lang)}</div>
+        <button class="coco-option-open" type="button" data-option="${i}">${t('openOption')} →</button>
       </li>`).join('')}</ol>`;
   }
   if (response.detected_case === 'other_language') {
@@ -586,8 +613,10 @@ const CSS = `
 .coco-examples, .coco-options { margin: 0; padding-left: 18px; }
 .coco-examples li, .coco-options li { margin-bottom: 6px; }
 .coco-option-phrase { font-weight: 700; }
-.coco-option-open { all: unset; cursor: pointer; display: flex; align-items: baseline; gap: 8px; }
-.coco-option-see { color: #4f8cff; font-size: 12px; }
+.coco-option-head { display: flex; align-items: center; gap: 8px; }
+.coco-option-card { all: unset; cursor: pointer; margin-left: auto; padding: 3px 10px; border-radius: 999px; background: #267dff; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.coco-option-card--done { cursor: default; background: rgba(48, 209, 88, 0.15); color: #30d158; }
+.coco-option-open { all: unset; cursor: pointer; display: inline-block; margin-top: 4px; color: #4f8cff; font-size: 12px; }
 .coco-option-chips { margin-top: 4px; }
 .coco-option-sentence { font-style: italic; color: #aeb6bf; margin-top: 4px; }
 .coco-note { color: #ced4da; font-size: 12px; margin-top: 2px; }

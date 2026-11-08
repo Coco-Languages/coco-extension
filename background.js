@@ -134,11 +134,13 @@ async function otherSense({termId}) {
 // "Al mazo" = carta por defecto sin preguntar nada. Las candidatas ya vienen del response_json
 // guardado, así que esto no cuesta otra llamada a la IA. Se prefiere `definition` porque el
 // frente nunca debe ser la palabra meta; si no hay definición se cae a la primera candidata.
-async function toDeck({termId}) {
+// `option`: el "+ Carta" de una fila de "¿cómo digo?"; ahí hay una candidata por opción, en orden.
+async function toDeck({termId, option}) {
   const id = await roleId();
   const query = id ? `?language_role_id=${id}` : '';
   const {candidates} = await api(`/api/v1/captured_terms/${termId}/flashcard_candidates${query}`);
-  const card = (candidates || []).find((c) => c.card_type === 'definition') || (candidates || [])[0];
+  const card = option != null ? (candidates || [])[option]
+    : (candidates || []).find((c) => c.card_type === 'definition') || (candidates || [])[0];
   if (!card) throw new Error(chrome.i18n.getMessage('noCardMaterial'));
 
   const created = await api('/api/v1/flashcards', {
