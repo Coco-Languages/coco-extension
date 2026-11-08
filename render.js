@@ -127,6 +127,8 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
   // el selector de la definición dice cada idioma en el suyo ("Español · English · Both"), como la
   // app (dictionary/_lang_toggle); un servidor viejo sin language_names deja "Target / Native"
   const langNames = data.language_names || {};
+  // la definición arranca en "Ambos": el idioma meta arriba y tu traducción debajo, como el gloss
+  // (Michael, 2026-11-08; antes solo el meta)
   const examples = (sense && sense.examples) || [];
 
   // Si el modelo analizó otra unidad (clic en "onda" dentro de "qué onda"), se dice aquí:
@@ -242,11 +244,11 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     ${hasDetails(response) || examples.length ? `
       <div class="coco-details">
         <div class="coco-langs">
-          <button class="coco-lang-btn coco-lang-btn--active" type="button" data-view="target">${escapeHtml(langNames.target || t('viewTarget'))}</button>
+          <button class="coco-lang-btn" type="button" data-view="target">${escapeHtml(langNames.target || t('viewTarget'))}</button>
           <button class="coco-lang-btn" type="button" data-view="native">${escapeHtml(langNames.native || t('viewNative'))}</button>
-          <button class="coco-lang-btn" type="button" data-view="both">${t('viewBoth')}</button>
+          <button class="coco-lang-btn coco-lang-btn--active" type="button" data-view="both">${t('viewBoth')}</button>
         </div>
-        <div class="coco-details-body">${renderDetails(response, 'target', term)}</div>
+        <div class="coco-details-body">${renderDetails(response, 'both', term)}</div>
         ${renderExamples(examples)}
       </div>` : ''}
     <div class="coco-foot">
