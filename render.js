@@ -124,6 +124,9 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
   // La acepción del diccionario de Coco (null en servidores viejos). Espejo de
   // app/views/dictionary/_sense.html.erb en Coco-Languages/coco.
   const sense = data.sense || null;
+  // el selector de la definición dice cada idioma en el suyo ("Español · English · Both"), como la
+  // app (dictionary/_lang_toggle); un servidor viejo sin language_names deja "Target / Native"
+  const langNames = data.language_names || {};
   const examples = (sense && sense.examples) || [];
 
   // Si el modelo analizó otra unidad (clic en "onda" dentro de "qué onda"), se dice aquí:
@@ -239,8 +242,8 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     ${hasDetails(response) || examples.length ? `
       <div class="coco-details">
         <div class="coco-langs">
-          <button class="coco-lang-btn coco-lang-btn--active" type="button" data-view="target">${t('viewTarget')}</button>
-          <button class="coco-lang-btn" type="button" data-view="native">${t('viewNative')}</button>
+          <button class="coco-lang-btn coco-lang-btn--active" type="button" data-view="target">${escapeHtml(langNames.target || t('viewTarget'))}</button>
+          <button class="coco-lang-btn" type="button" data-view="native">${escapeHtml(langNames.native || t('viewNative'))}</button>
           <button class="coco-lang-btn" type="button" data-view="both">${t('viewBoth')}</button>
         </div>
         <div class="coco-details-body">${renderDetails(response, 'target', term)}</div>
