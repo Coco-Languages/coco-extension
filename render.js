@@ -291,7 +291,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
           })
           .catch((error) => {
             cardButton.disabled = false;
-            cardButton.textContent = t('addOptionCard');
+            cardButton.textContent = t('toDeck');
             reportBug(error);
             if (onError) onError(error.message);
           });
@@ -434,7 +434,7 @@ function renderDetails(response, view, term = {}) {
           <span class="coco-option-phrase">${escapeHtml(op.target_phrase)}</span>
           ${!term.id || !op.target_phrase ? '' : inDeck.includes(op.target_phrase)
             ? `<span class="coco-option-card coco-option-card--done">${t('optionInDeck')}</span>`
-            : `<button class="coco-option-card" type="button" data-option-card="${i}">${t('addOptionCard')}</button>`}
+            : `<button class="coco-option-card" type="button" data-option-card="${i}">${t('toDeck')}</button>`}
         </div>
         <div class="coco-muted">${escapeHtml(op.native_translation)}</div>
         ${optionChips(op)}

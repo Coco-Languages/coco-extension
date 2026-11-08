@@ -160,7 +160,7 @@
     "message": "Déjà dans ta liste"
   },
   "toDeck": {
-    "message": "Au paquet"
+    "message": "Ajouter au paquet"
   },
   "toList": {
     "message": "À ma liste"
@@ -357,9 +357,6 @@
   },
   "openOption": {
     "message": "Voir l’entrée"
-  },
-  "addOptionCard": {
-    "message": "+ Carte"
   },
   "optionInDeck": {
     "message": "✓ Dans le paquet"
