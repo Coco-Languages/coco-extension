@@ -165,7 +165,8 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
   // las entradas viejas que ya estaban en la lista conservan sus botones.
   const native = response.detected_case === 'native_language';
   const optionsOnly = native && term.state !== 'on_list';
-  const rec = native ? {} : term.recommendation || {};
+  // ya es carta: "Hueco en tu mapa" / "Para después" ya no dicen nada (el backend tampoco lo manda)
+  const rec = native || term.state === 'learned' ? {} : term.recommendation || {};
   const level = native ? null : levelInfo(term.frequency_level);
   const levelChip = level
     ? `<span class="coco-chip coco-chip--level ${rec.verdict ? '' : `coco-chip--band-${bandTier(term.frequency_level)}`}" tabindex="0" data-tip="${escapeHtml(`${t('levelTip', String(term.frequency_level))}\n${level[2]}`)}">${level[0]} · ${level[1]}<span class="coco-tip-icon">ⓘ</span></span>`
@@ -364,6 +365,13 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
           body.querySelector('.coco-actions').innerHTML =
             `<div class="coco-saved">${action === 'list' ? t('savedToList') : t('savedToDeck')}</div>`;
           term.state = action === 'list' ? 'on_list' : 'learned';
+          // al mazo: el veredicto se va y la banda recupera su color, como al volver a buscarla
+          if (action !== 'list') {
+            const verdict = body.querySelector('.coco-chip--verdict');
+            if (verdict) verdict.remove();
+            const band = body.querySelector('.coco-chip--level');
+            if (band && term.frequency_level != null) band.classList.add(`coco-chip--band-${bandTier(term.frequency_level)}`);
+          }
           if (onChange) onChange(data, term.id);
           if (onSaved) onSaved(action);
         })
