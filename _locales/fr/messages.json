@@ -360,5 +360,8 @@
   },
   "optionInDeck": {
     "message": "✓ Dans le paquet"
+  },
+  "yourSentence": {
+    "message": "Ta phrase :"
   }
 }
