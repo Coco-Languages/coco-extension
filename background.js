@@ -5,9 +5,11 @@
 // la página. El service worker vive en el origen de la extensión y no tiene ese problema.
 
 const DEFAULTS = {
-  // la app nueva (repo `coco`) sirve el API y la web desde el mismo dominio
-  apiBase: 'https://coco-production-d79a.up.railway.app',
-  webBase: 'https://coco-production-d79a.up.railway.app',
+  // la app nueva (repo `coco`) sirve el API y la web desde el mismo dominio (www; mycoco.us a secas
+  // redirige y un fetch con redirect pierde el POST). La URL de Railway sigue en host_permissions:
+  // quien la guardó en "Servidores" sigue funcionando.
+  apiBase: 'https://www.mycoco.us',
+  webBase: 'https://www.mycoco.us',
 };
 
 async function config() {
