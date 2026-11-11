@@ -117,7 +117,8 @@ function normalizedTerm(text) {
   return String(text || '').trim().replace(/^[¿¡"'«“\s]+|[?!.,;:"'»”\s]+$/g, '');
 }
 
-function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChange, onError, onSearch}) {
+// yourSentence: la oración con la que buscaste, arriba (solo el popup: en la página ya está a la vista)
+function renderResultInto(body, data, {searchedWord, noContext, yourSentence, onSaved, onChange, onError, onSearch}) {
   const term = data.captured_term || {};
   const response = data.response || {};
   const gloss = response.short_gloss || {};
@@ -207,8 +208,21 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     response.detected_case === 'native_language' ? '' : understoodChip(response, term.region || response.region),
   ].join('');
 
+  // Tu oración, con la búsqueda: es lo que escribiste tú (puede tener errores), no parte de la entrada.
+  // Espejo de app/views/terms/_your_sentence.html.erb en Coco-Languages/coco (Michael, 2026-11-06 y 09).
+  const sentenceLine = yourSentence
+    ? `<div class="coco-your-sentence"><span class="coco-your-sentence-label">${escapeHtml(t('yourSentence'))}</span> “${escapeHtml(yourSentence)}”</div>`
+    : '';
+  // Idioma de lectura por defecto: la definición en "Ambos"; "¿cómo digo?" (las opciones, de entrada
+  // en la cara) en uno solo: el meta si la interfaz está en él, si no tu idioma (Michael, 2026-11-09).
+  // Igual que terms/show en la app.
+  const uiLang = chrome.i18n.getUILanguage().slice(0, 2);
+  const startView = !native ? 'both'
+    : (data.language_codes && data.language_codes.target === uiLang ? 'target' : 'native');
+
   const head = `
     ${headword}
+    ${sentenceLine}
     ${unit}
     ${noContextNote}
     <div class="coco-gloss">
@@ -245,11 +259,10 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
     ${hasDetails(response) || examples.length ? `
       <div class="coco-details">
         <div class="coco-langs">
-          <button class="coco-lang-btn" type="button" data-view="target">${escapeHtml(langNames.target || t('viewTarget'))}</button>
-          <button class="coco-lang-btn" type="button" data-view="native">${escapeHtml(langNames.native || t('viewNative'))}</button>
-          <button class="coco-lang-btn coco-lang-btn--active" type="button" data-view="both">${t('viewBoth')}</button>
+          ${[['target', langNames.target || t('viewTarget')], ['native', langNames.native || t('viewNative')], ['both', t('viewBoth')]]
+            .map(([view, label]) => `<button class="coco-lang-btn ${view === startView ? 'coco-lang-btn--active' : ''}" type="button" data-view="${view}">${escapeHtml(label)}</button>`).join('')}
         </div>
-        <div class="coco-details-body">${renderDetails(response, 'both', term)}</div>
+        <div class="coco-details-body">${renderDetails(response, startView, term)}</div>
         ${renderExamples(examples)}
       </div>` : ''}
     <div class="coco-foot">
@@ -325,7 +338,7 @@ function renderResultInto(body, data, {searchedWord, noContext, onSaved, onChang
       otherSense.textContent = t('searchingOtherSense');
       send('otherSense', {termId: term.id})
         .then((fresh) => {
-          renderResultInto(body, fresh, {searchedWord, noContext, onSaved, onChange, onError, onSearch});
+          renderResultInto(body, fresh, {searchedWord, noContext, yourSentence, onSaved, onChange, onError, onSearch});
           if (onChange) onChange(fresh, term.id);
         })
         .catch((error) => { reportBug(error); if (onError) onError(error.message); });
@@ -437,8 +450,9 @@ function hasDetails(response) {
 
 function renderDetails(response, view, term = {}) {
   if (response.detected_case === 'native_language') {
-    // cada opción es su propia fila: su banda, sus advertencias, "+ Carta" (directo al mazo como
-    // traducción) y, más abajo y discreto, "Ver entrada" (la búsqueda normal, para profundizar).
+    // cada opción es su propia fila: su banda, sus advertencias, "+ Carta" (directo al mazo: con
+    // oración, tu oración al frente y la misma en meta al dorso) y, más abajo y discreto, "Ver entrada"
+    // (la búsqueda normal, para profundizar). Tu oración en meta se ve en cualquier idioma de lectura.
     // Espejo de app/views/dictionary/_result.html.erb en Coco-Languages/coco.
     const inDeck = term.options_in_deck || [];
     return `<ol class="coco-options">${(response.translation_options || []).map((op, i) => `
@@ -451,7 +465,7 @@ function renderDetails(response, view, term = {}) {
         </div>
         <div class="coco-muted">${escapeHtml(op.native_translation)}</div>
         ${optionChips(op)}
-        ${op.sentence_in_target && view !== 'native' ? `<div class="coco-option-sentence">“${escapeHtml(op.sentence_in_target)}”</div>` : ''}
+        ${op.sentence_in_target ? `<div class="coco-option-sentence">“${escapeHtml(op.sentence_in_target)}”</div>` : ''}
         <div class="coco-note">${view === 'both'
           ? `${escapeHtml(op.usage_note_target_lang)}<br><span class="coco-muted">${escapeHtml(op.usage_note_native_lang)}</span>`
           : escapeHtml(view === 'native' ? op.usage_note_native_lang : op.usage_note_target_lang)}</div>
@@ -549,6 +563,8 @@ const CSS = `
 .coco-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .coco-term { font-weight: 700; font-size: 15px; }
 .coco-headword { font-weight: 700; font-size: 18px; margin-bottom: 4px; }
+.coco-your-sentence { color: #aeb6bf; font-style: italic; margin: 0 0 8px; }
+.coco-your-sentence-label { font-style: normal; font-weight: 600; color: #9aa4b2; }
 .coco-headword-form { font-weight: 400; color: #9aa4b2; }
 .coco-close { background: none; border: 0; color: #9aa4b2; font-size: 18px; cursor: pointer; line-height: 1; }
 .coco-lang {

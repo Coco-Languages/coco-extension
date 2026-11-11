@@ -360,5 +360,8 @@
   },
   "optionInDeck": {
     "message": "✓ In deck"
+  },
+  "yourSentence": {
+    "message": "Your sentence:"
   }
 }

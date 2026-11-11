@@ -360,5 +360,8 @@
   },
   "optionInDeck": {
     "message": "✓ En el mazo"
+  },
+  "yourSentence": {
+    "message": "Tu oración:"
   }
 }

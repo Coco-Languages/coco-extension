@@ -131,6 +131,7 @@ function showResult(data, word, context) {
   renderResultInto($('result'), data, {
     searchedWord: word,
     noContext: !context,
+    yourSentence: context,
     onChange: rememberResult,
     onError: (message) => ($('result').innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`),
     // una opción de "¿cómo digo?": se busca como palabra normal, con su oración
