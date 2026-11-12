@@ -133,6 +133,7 @@ function showResult(data, word, context) {
     noContext: !context,
     yourSentence: context,
     onChange: rememberResult,
+    onSaved: () => resetAfterSave(data),
     onError: (message) => ($('result').innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`),
     // una opción de "¿cómo digo?": se busca como palabra normal, con su oración
     onSearch: (word, optionContext) => {
@@ -142,6 +143,20 @@ function showResult(data, word, context) {
       $('search-form').requestSubmit();
     },
   });
+}
+
+// Tras agregar a la lista o al mazo, el diccionario vuelve a vacío para la siguiente búsqueda
+// (Paco, 10/11: había que borrar la palabra y el contexto cada vez). Se queda solo la confirmación
+// (y la carta creada, si fue al mazo), y se olvida la última búsqueda.
+function resetAfterSave(data) {
+  const actions = $('result').querySelector('.coco-actions');
+  const term = data.captured_term && data.captured_term.term;
+  $('result').innerHTML = `${term ? `<div class="coco-saved-term">${escapeHtml(term)}</div>` : ''}${actions ? actions.outerHTML : ''}`;
+  $('word').value = '';
+  $('context').value = '';
+  collapseForm(false);
+  $('word').focus();
+  send('rememberSearch', null).catch(() => {});
 }
 
 function showError(error) {

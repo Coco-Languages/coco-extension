@@ -193,7 +193,12 @@ function renderResult(popover, data) {
   renderResultInto(popover.querySelector('.coco-body'), data, {
     searchedWord: lastSelection.word,
     noContext: !lastSelection.context,
-    onSaved: () => setTimeout(clearUI, 1200),
+    // tras agregar, el diccionario vuelve a vacío (Paco, 10/11): la próxima vez que abras el popup
+    // no está la búsqueda de antes. Al mazo se queda un poco más, para leer la carta creada.
+    onSaved: (action) => {
+      send('rememberSearch', null).catch(() => {});
+      setTimeout(clearUI, action === 'list' ? 1200 : 4000);
+    },
     onChange: (fresh, termId) => send('updateLastSearch', {data: fresh, termId}).catch(() => {}),
     onError: (message) => renderError(popover, message),
     // una opción de "¿cómo digo?": se busca aquí mismo como palabra normal, con su oración

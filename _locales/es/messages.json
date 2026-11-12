@@ -363,5 +363,32 @@
   },
   "yourSentence": {
     "message": "Tu oración:"
+  },
+  "onlySense": {
+    "message": "No encontramos otro sentido de esta palabra que encaje en esta oración."
+  },
+  "cardFront": {
+    "message": "Frente"
+  },
+  "cardBack": {
+    "message": "Reverso"
+  },
+  "pickCard": {
+    "message": "Elige una carta"
+  },
+  "cardTypeDefinition": {
+    "message": "Definición"
+  },
+  "cardTypeTranslation": {
+    "message": "Traducción"
+  },
+  "cardTypePhrase": {
+    "message": "Frase"
+  },
+  "cardWithSentence": {
+    "message": "Con tu oración"
+  },
+  "cardJustPhrase": {
+    "message": "Solo la frase"
   }
 }

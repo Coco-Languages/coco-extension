@@ -3,7 +3,7 @@
 Extensión de Chrome (Manifest V3) para capturar vocabulario mientras lees en internet.
 
 Selecciona una palabra o frase en cualquier página → sale una burbuja "Pregunta a Coco" → el popover
-muestra el gloss del AI Dictionary y te deja **agregarla a tu lista**, **mandarla directo al mazo**
+muestra el gloss del AI Dictionary y te deja **agregarla a tu lista**, **sacar una carta para el mazo**
 o ignorarla cerrando.
 
 No reemplaza al buscador de la app web (`coco`): la extensión es el atajo para capturar sin
@@ -64,8 +64,11 @@ El selector de idioma sí pidió backend: los endpoints V1 aceptan ahora `langua
 webapp abierta en otra pestaña. El selector solo aparece si estudias más de un idioma, y cambiarlo
 repite la búsqueda porque la respuesta depende del idioma meta.
 
-"Al mazo" elige la carta `definition` cuando existe (el frente nunca es la palabra meta) y cae a la
-primera candidata si no hay. Crear la carta marca la entrada como `learned`, igual que en la webapp.
+"Al mazo" (y el "+ Carta" de cada opción de "¿cómo digo?") abre una vista con las cartas posibles, con su tipo,
+frente y reverso, y eliges una antes de crearla, como en la webapp (Michael, 12/11: ver y pensar la
+carta también enseña). En "¿cómo digo?" con oración son dos por opción: con tu oración o solo la
+frase. Crear la carta marca la entrada como `learned`. Después se ve la carta creada y el popup
+vuelve a vacío.
 
 ## Pendientes conocidos
 

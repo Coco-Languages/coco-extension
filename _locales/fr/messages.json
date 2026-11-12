@@ -363,5 +363,32 @@
   },
   "yourSentence": {
     "message": "Ta phrase :"
+  },
+  "onlySense": {
+    "message": "Nous n'avons trouvé aucun autre sens de ce mot qui convienne à cette phrase."
+  },
+  "cardFront": {
+    "message": "Recto"
+  },
+  "cardBack": {
+    "message": "Verso"
+  },
+  "pickCard": {
+    "message": "Choisis une carte"
+  },
+  "cardTypeDefinition": {
+    "message": "Définition"
+  },
+  "cardTypeTranslation": {
+    "message": "Traduction"
+  },
+  "cardTypePhrase": {
+    "message": "Phrase"
+  },
+  "cardWithSentence": {
+    "message": "Avec ta phrase"
+  },
+  "cardJustPhrase": {
+    "message": "Juste l'expression"
   }
 }

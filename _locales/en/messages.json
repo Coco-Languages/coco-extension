@@ -363,5 +363,32 @@
   },
   "yourSentence": {
     "message": "Your sentence:"
+  },
+  "onlySense": {
+    "message": "We found no other meaning of this word that fits this sentence."
+  },
+  "cardFront": {
+    "message": "Front"
+  },
+  "cardBack": {
+    "message": "Back"
+  },
+  "pickCard": {
+    "message": "Pick a card"
+  },
+  "cardTypeDefinition": {
+    "message": "Definition"
+  },
+  "cardTypeTranslation": {
+    "message": "Translation"
+  },
+  "cardTypePhrase": {
+    "message": "Phrase"
+  },
+  "cardWithSentence": {
+    "message": "With your sentence"
+  },
+  "cardJustPhrase": {
+    "message": "Just the phrase"
   }
 }
