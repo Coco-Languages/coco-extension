@@ -385,7 +385,10 @@
   "cardTypePhrase": {
     "message": "Phrase"
   },
-  "cancel": {
-    "message": "Cancel"
+  "cardWithSentence": {
+    "message": "With your sentence"
+  },
+  "cardJustPhrase": {
+    "message": "Just the phrase"
   }
 }

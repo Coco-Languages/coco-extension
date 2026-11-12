@@ -294,6 +294,8 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   // "¿Cómo digo?": "+ Carta" abre las cartas de esa opción (con tu oración / solo la frase) y eliges
   // una antes de crearla (Michael, 12/11; sin IA, FlashcardCandidates); "Ver entrada" la abre como
   // búsqueda normal, con tu oración en el idioma meta.
+  const rerender = () => renderResultInto(body, data, {searchedWord, noContext, yourSentence, onSaved, onChange, onError, onSearch});
+  const failed = (error) => { reportBug(error); if (onError) onError(error.message); };
   const detailsBody = body.querySelector('.coco-details-body');
   if (detailsBody) {
     detailsBody.addEventListener('click', (event) => {
@@ -301,27 +303,21 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
       if (cardButton) {
         const index = Number(cardButton.dataset.optionCard);
         const op = (response.translation_options || [])[index];
-        const row = cardButton.closest('li');
-        if (row.querySelector('.coco-cardpick')) return; // ya abierto
         cardButton.disabled = true;
         send('cardCandidates', {termId: term.id, option: index})
           .then((cards) => {
-            cardButton.disabled = false;
-            const head = row.querySelector('.coco-option-head');
-            pickCard(head, cards, term.id, (created) => {
+            pickCard(body, op.target_phrase, cards, term.id, (created) => {
               term.options_in_deck = [...(term.options_in_deck || []), op.target_phrase];
               term.state = 'learned';
-              cardButton.outerHTML = `<span class="coco-option-card coco-option-card--done">${t('optionInDeck')}</span>`;
-              row.querySelector('.coco-cardpick')?.remove();
-              head.insertAdjacentHTML('afterend', cardPreviewHtml(created && created.flashcard));
+              rerender();
+              // la carta creada, bajo su opción
+              const row = body.querySelectorAll('.coco-options > li')[index];
+              const head = row && row.querySelector('.coco-option-head');
+              if (head) head.insertAdjacentHTML('afterend', cardPreviewHtml(created && created.flashcard));
               if (onChange) onChange(data, term.id);
-            }, (error) => { reportBug(error); if (onError) onError(error.message); });
+            }, failed, rerender);
           })
-          .catch((error) => {
-            cardButton.disabled = false;
-            reportBug(error);
-            if (onError) onError(error.message);
-          });
+          .catch((error) => { cardButton.disabled = false; failed(error); });
         return;
       }
       const button = event.target.closest('[data-option]');
@@ -378,27 +374,21 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   body.querySelectorAll('[data-action]').forEach((button) => {
     button.addEventListener('click', () => {
       const action = button.dataset.action;
-      const actions = body.querySelector('.coco-actions');
       body.querySelectorAll('.coco-btn').forEach((b) => (b.disabled = true));
 
       // después de guardar: la confirmación (y la carta creada), y el diccionario vuelve a vacío
       const saved = (created) => {
-        actions.innerHTML = `<div class="coco-saved">${action === 'list' ? t('savedToList') : t('savedToDeck')}</div>
-           ${action === 'list' ? '' : cardPreviewHtml(created && created.flashcard)}`;
         term.state = action === 'list' ? 'on_list' : 'learned';
-        // al mazo: el veredicto se va y la banda recupera su color, como al volver a buscarla
-        if (action !== 'list') {
-          const verdict = body.querySelector('.coco-chip--verdict');
-          if (verdict) verdict.remove();
-          const band = body.querySelector('.coco-chip--level');
-          if (band && term.frequency_level != null) band.classList.add(`coco-chip--band-${bandTier(term.frequency_level)}`);
-        }
+        // al mazo: se vuelve a pintar como entrada en el mazo (sin veredicto, la banda con su color)
+        if (action !== 'list') rerender();
+        body.querySelector('.coco-actions').innerHTML =
+          `<div class="coco-saved">${action === 'list' ? t('savedToList') : t('savedToDeck')}</div>
+           ${action === 'list' ? '' : cardPreviewHtml(created && created.flashcard)}`;
         // onSaved deja el diccionario vacío (y olvida la última búsqueda): onChange la recordaría
         // con la carrera de por medio, así que va uno u otro
         if (onSaved) onSaved(action, data);
         else if (onChange) onChange(data, term.id);
       };
-      const failed = (error) => { reportBug(error); if (onError) onError(error.message); };
 
       if (action === 'list') {
         button.textContent = t('saving');
@@ -407,47 +397,43 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
       }
       // al mazo: eliges la carta antes de crearla (Michael, 12/11: ver y pensar la carta también enseña)
       send('cardCandidates', {termId: term.id})
-        .then((cards) => {
-          actions.innerHTML = '';
-          pickCard(actions, cards, term.id, saved, failed,
-                   () => renderResultInto(body, data, {searchedWord, noContext, yourSentence, onSaved, onChange, onError, onSearch}));
-        })
+        .then((cards) => pickCard(body, term.term, cards, term.id, saved, failed, rerender))
         .catch(failed);
     });
   });
 }
 
-// Elegir la carta: cada candidata es un botón con su tipo, frente y reverso, como en la app
-// (cards/new). Al tocar una se crea y `done(created)` recibe la carta creada. `cancel`: "Cancelar"
-// vuelve a la vista de antes (sin él, solo se cierra la lista).
+// Elegir la carta, en una vista propia (Michael, 12/11): "← término", y cada candidata es un botón
+// con su tipo, frente y reverso, como en la app (cards/new). Al tocar una se crea y `done(created)`
+// recibe la carta creada; "←" vuelve a la entrada (`back`).
+// En "¿cómo digo?" (candidatas con `option`) el tipo se dice por lo que lleva: con tu oración / solo la frase.
 const CARD_TYPE_LABELS = {definition: 'cardTypeDefinition', term_translation: 'cardTypeTranslation', phrase_translation: 'cardTypePhrase'};
 
-function pickCard(anchor, cards, termId, done, failed, cancel) {
-  const box = document.createElement('div');
-  box.className = 'coco-cardpick';
-  if (!cards.length) {
-    box.innerHTML = `<div class="coco-muted">${t('noCardMaterial')}</div>`;
-    anchor.insertAdjacentElement('afterend', box);
-    return;
-  }
-  box.innerHTML = `
-    <div class="coco-label">${t('pickCard')}</div>
-    ${cards.map((card, i) => `
-      <button class="coco-cardopt" type="button" data-pick="${i}">
-        <span class="coco-card-label">${escapeHtml(t(CARD_TYPE_LABELS[card.card_type] || 'cardTypeTranslation'))}</span>
-        <span class="coco-card-side">${escapeHtml(card.front)}</span>
-        <span class="coco-card-side coco-card-side--back">${escapeHtml(card.back)}</span>
-      </button>`).join('')}
-    <button class="coco-cardpick-cancel" type="button">${t('cancel')}</button>`;
-  anchor.insertAdjacentElement('afterend', box);
-  box.querySelector('.coco-cardpick-cancel').addEventListener('click', () => (cancel ? cancel() : box.remove()));
-  box.querySelectorAll('[data-pick]').forEach((option) => {
+function cardLabel(card) {
+  if (card.option != null) return t(card.card_type === 'phrase_translation' ? 'cardWithSentence' : 'cardJustPhrase');
+  return t(CARD_TYPE_LABELS[card.card_type] || 'cardTypeTranslation');
+}
+
+function pickCard(body, title, cards, termId, done, failed, back) {
+  body.innerHTML = `
+    <button class="coco-pick-back" type="button">← ${escapeHtml(title)}</button>
+    <div class="coco-cardpick">
+      <div class="coco-label">${t('pickCard')}</div>
+      ${cards.length ? cards.map((card, i) => `
+        <button class="coco-cardopt" type="button" data-pick="${i}">
+          <span class="coco-card-label">${escapeHtml(cardLabel(card))}</span>
+          <span class="coco-card-side">${escapeHtml(card.front)}</span>
+          <span class="coco-card-side coco-card-side--back">${escapeHtml(card.back)}</span>
+        </button>`).join('') : `<div class="coco-muted">${t('noCardMaterial')}</div>`}
+    </div>`;
+  body.querySelector('.coco-pick-back').addEventListener('click', back);
+  body.querySelectorAll('[data-pick]').forEach((option) => {
     option.addEventListener('click', () => {
-      box.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      body.querySelectorAll('button').forEach((b) => (b.disabled = true));
       option.classList.add('coco-cardopt--saving');
       send('createCard', {termId, card: cards[Number(option.dataset.pick)]})
         .then(done)
-        .catch((error) => { box.querySelectorAll('button').forEach((b) => (b.disabled = false)); failed(error); });
+        .catch((error) => { body.querySelectorAll('button').forEach((b) => (b.disabled = false)); failed(error); });
     });
   });
 }
@@ -699,7 +685,7 @@ const CSS = `
 .coco-cardopt .coco-card-label { padding: 6px 10px 0; }
 .coco-cardopt .coco-card-side { display: block; }
 .coco-cardopt--saving { opacity: .6; }
-.coco-cardpick-cancel { all: unset; cursor: pointer; color: #9aa4b2; font-size: 12px; align-self: flex-start; }
+.coco-pick-back { all: unset; cursor: pointer; color: #4f8cff; font-size: 13px; font-weight: 600; }
 .coco-saved-term { font-weight: 700; margin-bottom: 4px; }
 .coco-card-preview { margin-top: 6px; border: 1px solid #2b3140; border-radius: 8px; overflow: hidden; font-size: 13px; }
 .coco-card-side { padding: 6px 10px; color: #f2f4f7; }
