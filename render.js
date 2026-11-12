@@ -314,6 +314,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
               const row = body.querySelectorAll('.coco-options > li')[index];
               const head = row && row.querySelector('.coco-option-head');
               if (head) head.insertAdjacentHTML('afterend', cardPreviewHtml(created && created.flashcard));
+              celebrate(body, t('savedToDeck'));
               if (onChange) onChange(data, term.id);
             }, failed, rerender);
           })
@@ -384,6 +385,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
         body.querySelector('.coco-actions').innerHTML =
           `<div class="coco-saved">${action === 'list' ? t('savedToList') : t('savedToDeck')}</div>
            ${action === 'list' ? '' : cardPreviewHtml(created && created.flashcard)}`;
+        celebrate(body, action === 'list' ? t('savedToList') : t('savedToDeck'));
         // onSaved deja el diccionario vacío (y olvida la última búsqueda): onChange la recordaría
         // con la carrera de por medio, así que va uno u otro
         if (onSaved) onSaved(action, data);
@@ -436,6 +438,21 @@ function pickCard(body, title, cards, termId, done, failed, back) {
         .catch((error) => { body.querySelectorAll('button').forEach((b) => (b.disabled = false)); failed(error); });
     });
   });
+}
+
+// La confirmación de que se guardó (Michael, 12/11: "como un flash de Rails, con una animacioncita"):
+// un aviso arriba que entra y se va solo, y la carta nueva hace "pop" y se trae a la vista.
+function celebrate(body, text) {
+  body.querySelector('.coco-toast')?.remove();
+  body.insertAdjacentHTML('afterbegin', `<div class="coco-toast" role="status">✓ ${escapeHtml(text)}</div>`);
+  const toast = body.querySelector('.coco-toast');
+  setTimeout(() => toast.classList.add('coco-toast--out'), 2200);
+  setTimeout(() => toast.remove(), 2600);
+  const card = body.querySelector('.coco-card-preview');
+  if (card) {
+    card.classList.add('coco-card-preview--new');
+    card.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  }
 }
 
 // La carta recién creada: frente → reverso, como se verá al estudiar. Espejo del aviso de
@@ -687,6 +704,11 @@ const CSS = `
 .coco-cardopt--saving { opacity: .6; }
 .coco-pick-back { all: unset; cursor: pointer; color: #4f8cff; font-size: 13px; font-weight: 600; }
 .coco-saved-term { font-weight: 700; margin-bottom: 4px; }
+.coco-toast { position: sticky; top: 0; z-index: 2; margin-bottom: 8px; padding: 8px 12px; border-radius: 8px; background: #12b886; color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,.3); animation: coco-toast-in .25s ease-out; transition: opacity .4s, transform .4s; }
+.coco-toast--out { opacity: 0; transform: translateY(-6px); }
+@keyframes coco-toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.coco-card-preview--new { animation: coco-card-pop .45s ease-out; border-color: #12b886; }
+@keyframes coco-card-pop { 0% { transform: scale(.94); opacity: 0; } 60% { transform: scale(1.03); opacity: 1; } 100% { transform: scale(1); } }
 .coco-card-preview { margin-top: 6px; border: 1px solid #2b3140; border-radius: 8px; overflow: hidden; font-size: 13px; }
 .coco-card-side { padding: 6px 10px; color: #f2f4f7; }
 .coco-card-side + .coco-card-side { border-top: 1px dashed #2b3140; }
