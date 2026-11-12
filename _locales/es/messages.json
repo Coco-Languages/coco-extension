@@ -363,5 +363,14 @@
   },
   "yourSentence": {
     "message": "Tu oración:"
+  },
+  "onlySense": {
+    "message": "No encontramos otro sentido de esta palabra que encaje en esta oración."
+  },
+  "cardFront": {
+    "message": "Frente"
+  },
+  "cardBack": {
+    "message": "Reverso"
   }
 }

@@ -363,5 +363,14 @@
   },
   "yourSentence": {
     "message": "Your sentence:"
+  },
+  "onlySense": {
+    "message": "We found no other meaning of this word that fits this sentence."
+  },
+  "cardFront": {
+    "message": "Front"
+  },
+  "cardBack": {
+    "message": "Back"
   }
 }

@@ -246,6 +246,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   body.innerHTML = `
     ${head}
     ${layered ? `<div class="coco-loading coco-nuance coco-layered-wait">${t('nuanceComing')}</div>` : ''}
+    ${sense && sense.only_sense ? `<div class="coco-notice">${t('onlySense')}</div>` : ''}
     ${sense && sense.rejectable ? `<button class="coco-other-sense" type="button">${t('otherSense')}</button>` : ''}
     <div class="coco-actions">
       ${!capturable ? '' : term.state === 'learned'
@@ -302,10 +303,12 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
         cardButton.disabled = true;
         cardButton.textContent = t('saving');
         send('toDeck', {termId: term.id, option: index})
-          .then(() => {
+          .then((created) => {
             term.options_in_deck = [...(term.options_in_deck || []), op.target_phrase];
             term.state = 'learned';
+            const row = cardButton.closest('li');
             cardButton.outerHTML = `<span class="coco-option-card coco-option-card--done">${t('optionInDeck')}</span>`;
+            if (row) row.querySelector('.coco-option-head').insertAdjacentHTML('afterend', cardPreviewHtml(created && created.flashcard));
             if (onChange) onChange(data, term.id);
           })
           .catch((error) => {
@@ -374,9 +377,11 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
       button.textContent = t('saving');
 
       send(action === 'list' ? 'addToList' : 'toDeck', {termId: term.id})
-        .then(() => {
+        .then((created) => {
+          // al mazo: la carta que se creó, frente → reverso (Paco, 10/11: "no sé qué se creó")
           body.querySelector('.coco-actions').innerHTML =
-            `<div class="coco-saved">${action === 'list' ? t('savedToList') : t('savedToDeck')}</div>`;
+            `<div class="coco-saved">${action === 'list' ? t('savedToList') : t('savedToDeck')}</div>
+             ${action === 'list' ? '' : cardPreviewHtml(created && created.flashcard)}`;
           term.state = action === 'list' ? 'on_list' : 'learned';
           // al mazo: el veredicto se va y la banda recupera su color, como al volver a buscarla
           if (action !== 'list') {
@@ -385,12 +390,24 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
             const band = body.querySelector('.coco-chip--level');
             if (band && term.frequency_level != null) band.classList.add(`coco-chip--band-${bandTier(term.frequency_level)}`);
           }
-          if (onChange) onChange(data, term.id);
-          if (onSaved) onSaved(action);
+          // onSaved deja el diccionario vacío (y olvida la última búsqueda): onChange la recordaría
+          // con la carrera de por medio, así que va uno u otro
+          if (onSaved) onSaved(action, data);
+          else if (onChange) onChange(data, term.id);
         })
         .catch((error) => { reportBug(error); if (onError) onError(error.message); });
     });
   });
+}
+
+// La carta recién creada: frente → reverso, como se verá al estudiar. Espejo del aviso de
+// cards.create.notice en Coco-Languages/coco ("frente" → "reverso").
+function cardPreviewHtml(card) {
+  if (!card || !card.front) return '';
+  return `<div class="coco-card-preview">
+    <div class="coco-card-side"><span class="coco-card-label">${t('cardFront')}</span>${escapeHtml(card.front)}</div>
+    <div class="coco-card-side"><span class="coco-card-label">${t('cardBack')}</span>${escapeHtml(card.back)}</div>
+  </div>`;
 }
 
 // Tu nota sobre esta entrada (sale en el dorso de todas sus cartas): una línea si la hay; si no,
@@ -623,6 +640,11 @@ const CSS = `
 .coco-chip--understood-few { background: rgba(250,82,82,.18); color: #ff8787; }
 .coco-reason { color: #9aa4b2; font-size: 12px; margin-top: 4px; }
 .coco-saved { color: #12b886; font-size: 13px; font-weight: 600; }
+.coco-saved-term { font-weight: 700; margin-bottom: 4px; }
+.coco-card-preview { margin-top: 6px; border: 1px solid #2b3140; border-radius: 8px; overflow: hidden; font-size: 13px; }
+.coco-card-side { padding: 6px 10px; color: #f2f4f7; }
+.coco-card-side + .coco-card-side { border-top: 1px dashed #2b3140; }
+.coco-card-label { display: block; color: #9aa4b2; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .coco-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .coco-link { display: inline-block; margin-top: 10px; color: #9aa4b2; font-size: 12px; }
 .coco-report-open { background: none; border: 0; padding: 0; color: #898d92; font-size: 12px; cursor: pointer; }
