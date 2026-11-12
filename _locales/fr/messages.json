@@ -372,5 +372,20 @@
   },
   "cardBack": {
     "message": "Verso"
+  },
+  "pickCard": {
+    "message": "Choisis une carte"
+  },
+  "cardTypeDefinition": {
+    "message": "Définition"
+  },
+  "cardTypeTranslation": {
+    "message": "Traduction"
+  },
+  "cardTypePhrase": {
+    "message": "Phrase"
+  },
+  "cancel": {
+    "message": "Annuler"
   }
 }

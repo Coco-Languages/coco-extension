@@ -372,5 +372,20 @@
   },
   "cardBack": {
     "message": "Reverso"
+  },
+  "pickCard": {
+    "message": "Elige una carta"
+  },
+  "cardTypeDefinition": {
+    "message": "Definición"
+  },
+  "cardTypeTranslation": {
+    "message": "Traducción"
+  },
+  "cardTypePhrase": {
+    "message": "Frase"
+  },
+  "cancel": {
+    "message": "Cancelar"
   }
 }

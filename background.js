@@ -133,18 +133,21 @@ async function otherSense({termId}) {
   return api(`/api/v1/captured_terms/${termId}/other_sense${query}`, {method: 'POST'});
 }
 
-// "Al mazo" = carta por defecto sin preguntar nada. Las candidatas ya vienen del response_json
-// guardado, así que esto no cuesta otra llamada a la IA. Se prefiere `definition` porque el
-// frente nunca debe ser la palabra meta; si no hay definición se cae a la primera candidata.
-// `option`: el "+ Carta" de una fila de "¿cómo digo?"; ahí hay una candidata por opción, en orden.
-async function toDeck({termId, option}) {
+// Las cartas que se pueden sacar de una entrada (FlashcardCandidates en Coco, sin IA: salen de la
+// respuesta guardada). Se eligen antes de crear (Michael, 12/11). `option`: el "+ Carta" de una fila
+// de "¿cómo digo?", solo las de esa opción (con tu oración / solo la frase). Un servidor de antes del
+// 12/11 no manda `option`: ahí candidates[option] era la de esa opción.
+async function cardCandidates({termId, option}) {
   const id = await roleId();
   const query = id ? `?language_role_id=${id}` : '';
-  const {candidates} = await api(`/api/v1/captured_terms/${termId}/flashcard_candidates${query}`);
-  const card = option != null ? (candidates || [])[option]
-    : (candidates || []).find((c) => c.card_type === 'definition') || (candidates || [])[0];
-  if (!card) throw new Error(chrome.i18n.getMessage('noCardMaterial'));
+  const {candidates = []} = await api(`/api/v1/captured_terms/${termId}/flashcard_candidates${query}`);
+  if (option == null) return candidates;
+  if (candidates.some((c) => c.option != null)) return candidates.filter((c) => c.option === option);
+  return candidates[option] ? [candidates[option]] : [];
+}
 
+async function createCard({termId, card}) {
+  const id = await roleId();
   const created = await api('/api/v1/flashcards', {
     method: 'POST',
     body: {
@@ -230,7 +233,7 @@ self.addEventListener('unhandledrejection', (event) => {
   reportError({message: reason.message || String(event.reason), stack: reason.stack, context: 'background'});
 });
 
-const HANDLERS = {reportError, search, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, toDeck, report, login, logout, languages, setLanguage, config: () => config()};
+const HANDLERS = {reportError, search, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, cardCandidates, createCard, report, login, logout, languages, setLanguage, config: () => config()};
 
 // searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
 chrome.runtime.onConnect.addListener((port) => {
