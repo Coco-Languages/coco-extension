@@ -390,5 +390,26 @@
   },
   "cardJustPhrase": {
     "message": "Solo la frase"
+  },
+  "cardEdit": {
+    "message": "Editar"
+  },
+  "cardSave": {
+    "message": "Guardar"
+  },
+  "cardCancel": {
+    "message": "Cancelar"
+  },
+  "cardDelete": {
+    "message": "Borrar carta"
+  },
+  "cardDeleteConfirm": {
+    "message": "¿Borrarla? Se pierde su historial de repasos. Toca otra vez"
+  },
+  "cardDeleted": {
+    "message": "Carta borrada de tu mazo. Si era la única de la palabra, la palabra vuelve a tu lista."
+  },
+  "cardSaved": {
+    "message": "Carta guardada"
   }
 }

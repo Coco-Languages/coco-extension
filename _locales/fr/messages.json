@@ -390,5 +390,26 @@
   },
   "cardJustPhrase": {
     "message": "Juste l'expression"
+  },
+  "cardEdit": {
+    "message": "Modifier"
+  },
+  "cardSave": {
+    "message": "Enregistrer"
+  },
+  "cardCancel": {
+    "message": "Annuler"
+  },
+  "cardDelete": {
+    "message": "Supprimer la carte"
+  },
+  "cardDeleteConfirm": {
+    "message": "La supprimer ? Son historique de révisions sera perdu. Touche encore"
+  },
+  "cardDeleted": {
+    "message": "Carte supprimée de ton paquet. Si c’était la seule carte du mot, le mot revient dans ta liste."
+  },
+  "cardSaved": {
+    "message": "Carte enregistrée"
   }
 }

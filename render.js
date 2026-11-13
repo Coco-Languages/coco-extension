@@ -287,6 +287,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
     });
   }
 
+  wireCardEdit(body);
   body.classList.toggle('coco-layered', layered);
   // "Llega el matiz…" mientras dura la pausa, como en el flujo en dos tiempos
   if (layered) setTimeout(() => body.querySelector('.coco-layered-wait')?.remove(), 1000);
@@ -459,10 +460,83 @@ function celebrate(body, text) {
 // cards.create.notice en Coco-Languages/coco ("frente" → "reverso").
 function cardPreviewHtml(card) {
   if (!card || !card.front) return '';
-  return `<div class="coco-card-preview">
-    <div class="coco-card-side"><span class="coco-card-label">${t('cardFront')}</span>${escapeHtml(card.front)}</div>
-    <div class="coco-card-side"><span class="coco-card-label">${t('cardBack')}</span>${escapeHtml(card.back)}</div>
+  return `<div class="coco-card-preview" data-card-id="${escapeHtml(String(card.id || ''))}">
+    <div class="coco-card-side"><span class="coco-card-label">${t('cardFront')}</span><span class="coco-card-text" data-side="front">${escapeHtml(card.front)}</span></div>
+    <div class="coco-card-side"><span class="coco-card-label">${t('cardBack')}</span><span class="coco-card-text" data-side="back">${escapeHtml(card.back)}</span></div>
+    ${card.id ? `<div class="coco-card-tools"><button class="coco-card-edit" type="button">${t('cardEdit')}</button></div>` : ''}
   </div>`;
+}
+
+// Editar o borrar la carta recién creada, ahí mismo (como "Editar carta" en la app). Va por
+// delegación en el contenedor: el popup copia la carta como HTML al vaciar el diccionario
+// (resetAfterSave), y así sigue funcionando. Una sola vez por contenedor.
+function wireCardEdit(body) {
+  if (body.dataset.cocoCardEdit) return;
+  body.dataset.cocoCardEdit = '1';
+  body.addEventListener('click', (event) => {
+    const preview = event.target.closest('.coco-card-preview');
+    if (!preview || !preview.dataset.cardId) return;
+    const cardId = preview.dataset.cardId;
+    const text = (side) => preview.querySelector(`[data-side="${side}"]`);
+
+    if (event.target.closest('.coco-card-edit')) {
+      preview.dataset.front = text('front').textContent;
+      preview.dataset.back = text('back').textContent;
+      preview.classList.add('coco-card-preview--editing'); // el popover no se cierra solo mientras editas
+      ['front', 'back'].forEach((side) => {
+        text(side).innerHTML = `<textarea class="coco-card-input" rows="2">${escapeHtml(preview.dataset[side])}</textarea>`;
+      });
+      preview.querySelector('.coco-card-tools').innerHTML = `
+        <button class="coco-btn coco-btn--primary coco-card-save" type="button">${t('cardSave')}</button>
+        <button class="coco-card-cancel" type="button">${t('cardCancel')}</button>
+        <button class="coco-card-delete" type="button">${t('cardDelete')}</button>`;
+      text('front').querySelector('textarea').focus();
+      return;
+    }
+
+    const close = (front, back) => {
+      preview.classList.remove('coco-card-preview--editing');
+      text('front').textContent = front;
+      text('back').textContent = back;
+      preview.querySelector('.coco-card-tools').innerHTML = `<button class="coco-card-edit" type="button">${t('cardEdit')}</button>`;
+    };
+    const fail = (error) => {
+      reportBug(error);
+      preview.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      preview.querySelector('.coco-card-error')?.remove();
+      preview.insertAdjacentHTML('beforeend', `<div class="coco-error coco-card-error">${escapeHtml(error.message || error)}</div>`);
+    };
+
+    if (event.target.closest('.coco-card-cancel')) return close(preview.dataset.front, preview.dataset.back);
+
+    if (event.target.closest('.coco-card-save')) {
+      const [front, back] = ['front', 'back'].map((side) => text(side).querySelector('textarea').value.trim());
+      if (!front || !back) return;
+      preview.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      send('updateCard', {cardId, front, back})
+        .then(({flashcard}) => { close(flashcard.front, flashcard.back); celebrate(body, t('cardSaved')); })
+        .catch(fail);
+      return;
+    }
+
+    const del = event.target.closest('.coco-card-delete');
+    if (del) {
+      // dos toques, sin confirm(): un diálogo del navegador bloquearía la página
+      if (!del.dataset.armed) {
+        del.dataset.armed = '1';
+        del.textContent = t('cardDeleteConfirm');
+        del.classList.add('coco-card-delete--armed');
+        return;
+      }
+      preview.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      send('deleteCard', {cardId})
+        .then(() => {
+          preview.outerHTML = `<div class="coco-notice coco-card-deleted">${t('cardDeleted')}</div>`;
+          body.querySelector('.coco-saved')?.remove();
+        })
+        .catch(fail);
+    }
+  });
 }
 
 // Tu nota sobre esta entrada (sale en el dorso de todas sus cartas): una línea si la hay; si no,
@@ -712,6 +786,12 @@ const CSS = `
 .coco-card-preview { margin-top: 6px; border: 1px solid #2b3140; border-radius: 8px; overflow: hidden; font-size: 13px; }
 .coco-card-side { padding: 6px 10px; color: #f2f4f7; }
 .coco-card-side + .coco-card-side { border-top: 1px dashed #2b3140; }
+.coco-card-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 4px 10px 8px; }
+.coco-card-edit, .coco-card-cancel, .coco-card-delete { all: unset; cursor: pointer; color: #4f8cff; font-size: 12px; font-weight: 600; }
+.coco-card-delete { color: #ffa8a8; margin-left: auto; }
+.coco-card-delete--armed { font-weight: 700; }
+.coco-card-input { box-sizing: border-box; width: 100%; margin-top: 2px; padding: 6px 8px; border: 1px solid #2b3140; border-radius: 6px; background: #12151c; color: #f2f4f7; font: inherit; resize: vertical; }
+.coco-card-error { padding: 0 10px 8px; }
 .coco-card-label { display: block; color: #9aa4b2; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .coco-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .coco-link { display: inline-block; margin-top: 10px; color: #9aa4b2; font-size: 12px; }
