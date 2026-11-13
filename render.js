@@ -423,20 +423,32 @@ function pickCard(body, title, cards, termId, done, failed, back) {
     <div class="coco-cardpick">
       <div class="coco-label">${t('pickCard')}</div>
       ${cards.length ? cards.map((card, i) => `
-        <button class="coco-cardopt" type="button" data-pick="${i}">
+        <div class="coco-cardopt" data-pick="${i}">
           <span class="coco-card-label">${escapeHtml(cardLabel(card))}</span>
-          <span class="coco-card-side">${escapeHtml(card.front)}</span>
-          <span class="coco-card-side coco-card-side--back">${escapeHtml(card.back)}</span>
-        </button>`).join('') : `<div class="coco-muted">${t('noCardMaterial')}</div>`}
+          <textarea class="coco-card-input coco-cardopt-front" rows="2">${escapeHtml(card.front)}</textarea>
+          <textarea class="coco-card-input coco-cardopt-back" rows="1">${escapeHtml(card.back)}</textarea>
+          <button class="coco-btn coco-btn--primary coco-cardopt-add" type="button">${t('cardAddThis')}</button>
+        </div>`).join('') : `<div class="coco-muted">${t('noCardMaterial')}</div>`}
     </div>`;
   body.querySelector('.coco-pick-back').addEventListener('click', back);
+  // editable antes de crearla, como en la app (cards/new): lo que escribas es lo que se crea
   body.querySelectorAll('[data-pick]').forEach((option) => {
-    option.addEventListener('click', () => {
+    const add = option.querySelector('.coco-cardopt-add');
+    add.addEventListener('click', () => {
+      const front = option.querySelector('.coco-cardopt-front').value.trim();
+      const back = option.querySelector('.coco-cardopt-back').value.trim();
+      if (!front || !back) return;
       body.querySelectorAll('button').forEach((b) => (b.disabled = true));
       option.classList.add('coco-cardopt--saving');
-      send('createCard', {termId, card: cards[Number(option.dataset.pick)]})
+      add.textContent = t('cardAdding');
+      send('createCard', {termId, card: {...cards[Number(option.dataset.pick)], front, back}})
         .then(done)
-        .catch((error) => { body.querySelectorAll('button').forEach((b) => (b.disabled = false)); failed(error); });
+        .catch((error) => {
+          body.querySelectorAll('button').forEach((b) => (b.disabled = false));
+          option.classList.remove('coco-cardopt--saving');
+          add.textContent = t('cardAddThis');
+          failed(error);
+        });
     });
   });
 }
@@ -771,10 +783,11 @@ const CSS = `
 .coco-saved { color: #12b886; font-size: 13px; font-weight: 600; }
 .coco-cardpick { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .coco-cardpick .coco-label { margin: 0; }
-.coco-cardopt { all: unset; cursor: pointer; display: block; border: 1px solid #2b3140; border-radius: 8px; overflow: hidden; font-size: 13px; }
-.coco-cardopt:hover { border-color: #267dff; }
-.coco-cardopt .coco-card-label { padding: 6px 10px 0; }
-.coco-cardopt .coco-card-side { display: block; }
+.coco-cardopt { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid #2b3140; border-radius: 8px; font-size: 13px; }
+.coco-cardopt:focus-within { border-color: #267dff; }
+.coco-cardopt .coco-card-input { margin-top: 0; }
+.coco-cardopt-back { color: #c9d1db; }
+.coco-cardopt-add { align-self: flex-start; }
 .coco-cardopt--saving { opacity: .6; }
 .coco-pick-back { all: unset; cursor: pointer; color: #4f8cff; font-size: 13px; font-weight: 600; }
 .coco-saved-term { font-weight: 700; margin-bottom: 4px; }

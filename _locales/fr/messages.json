@@ -411,5 +411,11 @@
   },
   "cardSaved": {
     "message": "Carte enregistrée"
+  },
+  "cardAddThis": {
+    "message": "Ajouter celle-ci"
+  },
+  "cardAdding": {
+    "message": "Ajout…"
   }
 }
