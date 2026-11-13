@@ -93,6 +93,7 @@ $('search-form').addEventListener('submit', (event) => {
   const word = $('word').value.trim();
   if (!word) return;
 
+  stopRestore(); // una búsqueda nueva: la anterior, si llega, ya no se pinta encima
   showSearching();
   $('search').disabled = true;
 
@@ -177,6 +178,9 @@ function rememberResult(data, termId) {
   send('updateLastSearch', {data, termId}).catch(() => {});
 }
 
+// Quita el listener de restoreLastSearch (si quedó esperando una búsqueda a medias).
+let stopRestore = () => {};
+
 function restoreLastSearch() {
   chrome.storage.session.get('lastSearch').then(({lastSearch: last}) => {
     if (!last || !last.word) return;
@@ -198,6 +202,7 @@ function restoreLastSearch() {
       else showResult(fresh.data, fresh.word, fresh.context);
     };
     chrome.storage.onChanged.addListener(onChanged);
+    stopRestore = () => chrome.storage.onChanged.removeListener(onChanged);
   });
 }
 
