@@ -566,8 +566,6 @@ function wireNote(box, term, onChange) {
       <textarea class="coco-mynote-input" rows="2" placeholder="${escapeHtml(t('notePlaceholder'))}">${escapeHtml(term.note || '')}</textarea>
       <button class="coco-btn coco-btn--primary coco-mynote-save" type="button">${t('noteSave')}</button>`;
     const input = box.querySelector('.coco-mynote-input');
-    // que las teclas no lleguen a los atajos de la página (YouTube: "k" pausa) a través del shadow DOM
-    ['keydown', 'keyup', 'keypress'].forEach((type) => input.addEventListener(type, (e) => e.stopPropagation()));
     input.focus();
     box.querySelector('.coco-mynote-save').addEventListener('click', (event) => {
       event.target.disabled = true;
@@ -761,9 +759,12 @@ const CSS = `
 .coco-chip--level { position: relative; cursor: help; outline: none; }
 .coco-tip-icon { margin-left: 5px; opacity: .7; font-weight: 400; }
 .coco-chip--verdict { position: relative; cursor: help; outline: none; }
-.coco-chip--level:hover::after, .coco-chip--level:focus::after,
-.coco-chip--verdict[data-tip]:hover::after, .coco-chip--verdict[data-tip]:focus::after {
-  content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: 240px;
+/* pointer-events: none: el tooltip tapaba "Añadir al mazo / A mi lista" y el clic caía en el chip
+   (Michael, 12/11: "the buttons don't work, overlapping"). :focus-visible y no :focus: con el ratón
+   un clic en el chip lo dejaba abierto encima de los botones; con el teclado sigue saliendo. */
+.coco-chip--level:hover::after, .coco-chip--level:focus-visible::after,
+.coco-chip--verdict[data-tip]:hover::after, .coco-chip--verdict[data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; pointer-events: none; top: calc(100% + 6px); left: 0; z-index: 5; width: 240px;
   padding: 8px 10px; border-radius: 8px; background: #12161d; border: 1px solid #2b3140;
   box-shadow: 0 6px 18px rgba(0,0,0,.4); color: #f2f4f7; font-size: 12px; font-weight: 400;
   line-height: 1.4; white-space: pre-line;
