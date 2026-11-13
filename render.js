@@ -119,6 +119,8 @@ function normalizedTerm(text) {
 
 // yourSentence: la oración con la que buscaste, arriba (solo el popup: en la página ya está a la vista)
 function renderResultInto(body, data, {searchedWord, noContext, yourSentence, onSaved, onChange, onError, onSearch}) {
+  speakLang = (data.language_codes || {}).target || '';
+  wireSpeak(body);
   const term = data.captured_term || {};
   const response = data.response || {};
   const gloss = response.short_gloss || {};
@@ -144,7 +146,8 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   // la palabra va siempre arriba, como en la app; la forma entre paréntesis solo si difiere
   const headword = term.term
     ? `<div class="coco-headword">${escapeHtml(term.term)}${differs && !response.analyzed_unit
-      ? ` <span class="coco-headword-form">(${escapeHtml(formText)})</span>` : ''}</div>`
+      ? ` <span class="coco-headword-form">(${escapeHtml(formText)})</span>` : ''}${
+      response.detected_case === 'native_language' ? '' : speakButton(term.term)}</div>`
     : '';
   // solo si la unidad analizada difiere de lo buscado, ignorando signos y mayúsculas en los extremos,
   // como terms/show en la app; antes bastaba con que la entrada difiriera de la selección cruda y
@@ -211,7 +214,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   // Tu oración, con la búsqueda: es lo que escribiste tú (puede tener errores), no parte de la entrada.
   // Espejo de app/views/terms/_your_sentence.html.erb en Coco-Languages/coco (Michael, 2026-11-06 y 09).
   const sentenceLine = yourSentence
-    ? `<div class="coco-your-sentence"><span class="coco-your-sentence-label">${escapeHtml(t('yourSentence'))}</span> “${escapeHtml(yourSentence)}”</div>`
+    ? `<div class="coco-your-sentence"><span class="coco-your-sentence-label">${escapeHtml(t('yourSentence'))}</span> “${escapeHtml(yourSentence)}”${speakButton(yourSentence)}</div>`
     : '';
   // Idioma de lectura por defecto: la definición en "Ambos"; "¿cómo digo?" (las opciones, de entrada
   // en la cara) en uno solo: el meta si la interfaz está en él, si no tu idioma (Michael, 2026-11-09).
@@ -614,14 +617,14 @@ function renderDetails(response, view, term = {}) {
     return `<ol class="coco-options">${(response.translation_options || []).map((op, i) => `
       <li>
         <div class="coco-option-head">
-          <span class="coco-option-phrase">${escapeHtml(op.target_phrase)}</span>
+          <span class="coco-option-phrase">${escapeHtml(op.target_phrase)}${speakButton(op.target_phrase)}</span>
           ${!term.id || !op.target_phrase ? '' : inDeck.includes(op.target_phrase)
             ? `<span class="coco-option-card coco-option-card--done">${t('optionInDeck')}</span>`
             : `<button class="coco-option-card" type="button" data-option-card="${i}">${t('toDeck')}</button>`}
         </div>
         <div class="coco-muted">${escapeHtml(op.native_translation)}</div>
         ${optionChips(op)}
-        ${op.sentence_in_target ? `<div class="coco-option-sentence">“${escapeHtml(op.sentence_in_target)}”</div>` : ''}
+        ${op.sentence_in_target ? `<div class="coco-option-sentence">“${escapeHtml(op.sentence_in_target)}”${speakButton(op.sentence_in_target)}</div>` : ''}
         <div class="coco-note">${view === 'both'
           ? `${escapeHtml(op.usage_note_target_lang)}<br><span class="coco-muted">${escapeHtml(op.usage_note_native_lang)}</span>`
           : escapeHtml(view === 'native' ? op.usage_note_native_lang : op.usage_note_target_lang)}</div>
@@ -657,7 +660,7 @@ function renderDetails(response, view, term = {}) {
     ${examples.length ? `
       <div class="coco-label">${t('examples')}</div>
       <ul class="coco-examples">${examples.map((ex) => `
-        <li><div>${escapeHtml(ex.sentence)}</div><div class="coco-muted">${escapeHtml(ex.translation)}</div></li>`).join('')}
+        <li><div>${escapeHtml(ex.sentence)}${speakButton(ex.sentence)}</div><div class="coco-muted">${escapeHtml(ex.translation)}</div></li>`).join('')}
       </ul>` : ''}
   `;
 }
@@ -689,9 +692,51 @@ function renderExamples(examples) {
   return `
     <div class="coco-label">${t('otherExamples')}</div>
     <ul class="coco-sense-examples">
-      ${examples.map((e) => `<li>“${escapeHtml(e.sentence)}”${e.context_url && host(e.context_url)
+      ${examples.map((e) => `<li>“${escapeHtml(e.sentence)}”${speakButton(e.sentence)}${e.context_url && host(e.context_url)
         ? ` <a class="coco-sense-source" href="${escapeHtml(e.context_url)}" target="_blank" rel="noreferrer">${escapeHtml(host(e.context_url))}</a>` : ''}</li>`).join('')}
     </ul>`;
+}
+
+// 🔊 Escuchar la palabra o la oración con la voz del navegador (Web Speech API): gratis, sin servidor.
+// Sin botón si el navegador no habla o lista voces y ninguna es del idioma meta. Una oración suena
+// mejor que una palabra sola: con contexto la voz acierta los homógrafos ("I read it yesterday").
+// Espejo de speak_controller.js y dictionary/_speak en Coco-Languages/coco.
+let speakLang = '';
+
+function speakVoice(lang) {
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return null; // no las lista (todavía): que elija el navegador por `lang`
+  const base = (v) => v.lang.toLowerCase().replace('_', '-');
+  const mine = voices.filter((v) => base(v).split('-')[0] === lang.toLowerCase());
+  if (!mine.length) return undefined;
+  const preferred = (navigator.languages || []).map((l) => l.toLowerCase());
+  return mine.find((v) => preferred.includes(base(v))) || mine.find((v) => v.default) || mine[0];
+}
+
+function speakButton(text) {
+  if (!text || !speakLang || !('speechSynthesis' in window) || speakVoice(speakLang) === undefined) return '';
+  return ` <button type="button" class="coco-speak" data-speak="${escapeHtml(text)}" data-speak-lang="${escapeHtml(speakLang)}"
+    title="${escapeHtml(t('listen'))}" aria-label="${escapeHtml(t('listen'))}">🔊</button>`;
+}
+
+// una vez por contenedor (se vuelve a pintar con cada cambio); en captura, para que el clic no abra
+// la opción ni nada de lo que haya debajo
+function wireSpeak(body) {
+  if (body.dataset.speakWired) return;
+  body.dataset.speakWired = '1';
+  body.addEventListener('click', (event) => {
+    const button = event.target.closest('.coco-speak');
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(button.dataset.speak);
+    utterance.lang = button.dataset.speakLang;
+    const voice = speakVoice(utterance.lang);
+    if (voice) utterance.voice = voice;
+    utterance.rate = 0.9;
+    speechSynthesis.speak(utterance);
+  }, true);
 }
 
 function escapeHtml(value) {
@@ -722,6 +767,9 @@ const CSS = `
 .coco-your-sentence { color: #aeb6bf; font-style: italic; margin: 0 0 8px; }
 .coco-your-sentence-label { font-style: normal; font-weight: 600; color: #9aa4b2; }
 .coco-headword-form { font-weight: 400; color: #9aa4b2; }
+.coco-speak { background: none; border: 0; padding: 0 4px; margin: 0; font: inherit; font-size: 0.85em; line-height: 1;
+  cursor: pointer; opacity: 0.7; vertical-align: middle; }
+.coco-speak:hover, .coco-speak:focus-visible { opacity: 1; }
 .coco-close { background: none; border: 0; color: #9aa4b2; font-size: 18px; cursor: pointer; line-height: 1; }
 .coco-lang {
   margin-left: auto; background: #2b3140; color: #9aa4b2; border: 0; border-radius: 999px;

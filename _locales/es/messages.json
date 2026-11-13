@@ -417,5 +417,8 @@
   },
   "cardAdding": {
     "message": "Añadiendo…"
+  },
+  "listen": {
+    "message": "Escuchar"
   }
 }
