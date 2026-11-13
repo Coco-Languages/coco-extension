@@ -26,6 +26,14 @@ function mountUI() {
   style.textContent = CSS;
   root.appendChild(style);
   document.documentElement.appendChild(host);
+
+  // Las teclas que se escriben en el popover no salen a la página: desde fuera del shadow DOM el
+  // evento parece venir de un <div>, no de un campo, y YouTube lo tomaba como atajo ("m" silenciaba,
+  // "k" pausaba; Michael, 12/11). Escape sigue cerrando.
+  ['keydown', 'keyup', 'keypress'].forEach((type) => host.addEventListener(type, (event) => {
+    if (type === 'keydown' && event.key === 'Escape') clearUI();
+    event.stopPropagation();
+  }));
 }
 
 // La oración donde cayó la selección. Es lo que la extensión aporta de verdad: el contexto es
@@ -68,9 +76,11 @@ function clearUI() {
 }
 
 function place(el, rect) {
-  // coordenadas de documento: el host es absolute, así que hay que sumar el scroll
+  // coordenadas de documento: el host es absolute, así que hay que sumar el scroll. Sin salirse
+  // por la derecha: una selección cerca del borde dejaba el popover cortado (× y botones fuera).
+  const maxLeft = document.documentElement.clientWidth - el.offsetWidth - 8;
   el.style.top = `${rect.bottom + window.scrollY + 8}px`;
-  el.style.left = `${Math.max(8, rect.left + window.scrollX)}px`;
+  el.style.left = `${Math.max(8, Math.min(rect.left, maxLeft)) + window.scrollX}px`;
 }
 
 // Tras recargar o actualizar la extensión, este script sigue vivo en las pestañas ya abiertas pero
