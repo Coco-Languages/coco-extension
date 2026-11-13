@@ -197,7 +197,14 @@ function renderResult(popover, data) {
     // no está la búsqueda de antes. Al mazo se queda un poco más, para leer la carta creada.
     onSaved: (action) => {
       send('rememberSearch', null).catch(() => {});
-      setTimeout(clearUI, action === 'list' ? 1200 : 4000);
+      // al mazo: espera mientras tengas el ratón encima (para tocar "Editar" en la carta creada) y
+      // no se cierra mientras la editas; luego se cierra solo como siempre
+      const closeLater = (ms) => setTimeout(() => {
+        if (root.querySelector('.coco-card-preview--editing')) return; // la cierras con ×
+        if (action !== 'list' && root.querySelector('.coco-popover:hover')) return closeLater(1500);
+        clearUI();
+      }, ms);
+      closeLater(action === 'list' ? 1200 : 4000);
     },
     onChange: (fresh, termId) => send('updateLastSearch', {data: fresh, termId}).catch(() => {}),
     onError: (message) => renderError(popover, message),

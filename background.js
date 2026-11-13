@@ -146,6 +146,19 @@ async function cardCandidates({termId, option}) {
   return candidates[option] ? [candidates[option]] : [];
 }
 
+// Editar / borrar la carta recién creada (Michael, 12/11: como "Editar carta" en la app).
+async function updateCard({cardId, front, back}) {
+  const id = await roleId();
+  const query = id ? `?language_role_id=${id}` : '';
+  return api(`/api/v1/flashcards/${cardId}${query}`, {method: 'PUT', body: {front, back}});
+}
+
+async function deleteCard({cardId}) {
+  const id = await roleId();
+  const query = id ? `?language_role_id=${id}` : '';
+  return api(`/api/v1/flashcards/${cardId}${query}`, {method: 'DELETE'});
+}
+
 async function createCard({termId, card}) {
   const id = await roleId();
   const created = await api('/api/v1/flashcards', {
@@ -233,7 +246,7 @@ self.addEventListener('unhandledrejection', (event) => {
   reportError({message: reason.message || String(event.reason), stack: reason.stack, context: 'background'});
 });
 
-const HANDLERS = {reportError, search, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, cardCandidates, createCard, report, login, logout, languages, setLanguage, config: () => config()};
+const HANDLERS = {reportError, search, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, cardCandidates, createCard, updateCard, deleteCard, report, login, logout, languages, setLanguage, config: () => config()};
 
 // searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
 chrome.runtime.onConnect.addListener((port) => {

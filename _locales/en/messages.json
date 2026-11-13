@@ -390,5 +390,32 @@
   },
   "cardJustPhrase": {
     "message": "Just the phrase"
+  },
+  "cardEdit": {
+    "message": "Edit"
+  },
+  "cardSave": {
+    "message": "Save"
+  },
+  "cardCancel": {
+    "message": "Cancel"
+  },
+  "cardDelete": {
+    "message": "Delete card"
+  },
+  "cardDeleteConfirm": {
+    "message": "Delete it? Its review history is lost. Tap again"
+  },
+  "cardDeleted": {
+    "message": "Card deleted from your deck. If it was the word’s only card, the word goes back to your list."
+  },
+  "cardSaved": {
+    "message": "Card saved"
+  },
+  "cardAddThis": {
+    "message": "Add this one"
+  },
+  "cardAdding": {
+    "message": "Adding…"
   }
 }
