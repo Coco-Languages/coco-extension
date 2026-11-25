@@ -248,6 +248,9 @@
   "close": {
     "message": "Close"
   },
+  "searchInProgress": {
+    "message": "Already searching. One moment…"
+  },
   "searching": {
     "message": "Searching…"
   },

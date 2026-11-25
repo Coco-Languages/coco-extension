@@ -248,6 +248,9 @@
   "close": {
     "message": "Cerrar"
   },
+  "searchInProgress": {
+    "message": "Ya se está buscando. Un momento…"
+  },
   "searching": {
     "message": "Buscando…"
   },
