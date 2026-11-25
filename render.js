@@ -305,7 +305,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
         const index = Number(cardButton.dataset.optionCard);
         const op = (response.translation_options || [])[index];
         cardButton.disabled = true;
-        send('cardCandidates', {termId: term.id, option: index})
+        send('cardCandidates', {termId: term.id, option: index, responseId: data.response_id})
           .then((cards) => {
             pickCard(body, op.target_phrase, cards, term.id, (created) => {
               term.options_in_deck = [...(term.options_in_deck || []), op.target_phrase];
@@ -399,7 +399,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
         return;
       }
       // al mazo: eliges la carta antes de crearla (Michael, 12/11: ver y pensar la carta también enseña)
-      send('cardCandidates', {termId: term.id})
+      send('cardCandidates', {termId: term.id, responseId: data.response_id})
         .then((cards) => pickCard(body, term.term, cards, term.id, saved, failed, rerender))
         .catch(failed);
     });
