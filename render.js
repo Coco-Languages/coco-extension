@@ -799,6 +799,7 @@ const CSS = `
 @keyframes coco-card-pop { 0% { transform: scale(.94); opacity: 0; } 60% { transform: scale(1.03); opacity: 1; } 100% { transform: scale(1); } }
 .coco-card-preview { margin-top: 6px; border: 1px solid #2b3140; border-radius: 8px; overflow: hidden; font-size: 13px; }
 .coco-card-side { padding: 6px 10px; color: #f2f4f7; }
+.coco-card-text { white-space: pre-line; } /* el frente/dorso editado puede tener varias líneas */
 .coco-card-side + .coco-card-side { border-top: 1px dashed #2b3140; }
 .coco-card-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 4px 10px 8px; }
 .coco-card-edit, .coco-card-cancel, .coco-card-delete { all: unset; cursor: pointer; color: #4f8cff; font-size: 12px; font-weight: 600; }
