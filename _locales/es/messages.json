@@ -331,6 +331,15 @@
   "otherExamples": {
     "message": "Otros ejemplos reales"
   },
+  "shareOpen": {
+    "message": "Compartir ↗"
+  },
+  "shareCopied": {
+    "message": "Link copiado"
+  },
+  "shareOpenPage": {
+    "message": "Abrir para compartir"
+  },
   "reportOpen": {
     "message": "¿Algo raro?"
   },
