@@ -137,9 +137,15 @@ async function otherSense({termId}) {
 // respuesta guardada). Se eligen antes de crear (Michael, 12/11). `option`: el "+ Carta" de una fila
 // de "¿cómo digo?", solo las de esa opción (con tu oración / solo la frase). Un servidor de antes del
 // 12/11 no manda `option`: ahí candidates[option] era la de esa opción.
-async function cardCandidates({termId, option}) {
+// `responseId`: la respuesta que se está viendo (search → response_id). Sin él Coco usa la primera
+// búsqueda de la entrada, y si buscaste la misma frase dos veces las opciones pueden ser otras
+// (Paco, 24/11: "I can't wait for" armaba la carta de "I'm really looking forward to").
+async function cardCandidates({termId, option, responseId}) {
   const id = await roleId();
-  const query = id ? `?language_role_id=${id}` : '';
+  const params = new URLSearchParams();
+  if (id) params.set('language_role_id', id);
+  if (responseId) params.set('response_id', responseId);
+  const query = params.toString() ? `?${params}` : '';
   const {candidates = []} = await api(`/api/v1/captured_terms/${termId}/flashcard_candidates${query}`);
   if (option == null) return candidates;
   if (candidates.some((c) => c.option != null)) return candidates.filter((c) => c.option === option);
