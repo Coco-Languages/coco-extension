@@ -426,5 +426,8 @@
   },
   "cardAdding": {
     "message": "Adding…"
+  },
+  "looseFit": {
+    "message": "⚠️ May be misread"
   }
 }

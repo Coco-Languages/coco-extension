@@ -426,5 +426,8 @@
   },
   "cardAdding": {
     "message": "Ajout…"
+  },
+  "looseFit": {
+    "message": "⚠️ Peut être mal compris"
   }
 }
