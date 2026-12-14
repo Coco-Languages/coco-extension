@@ -499,5 +499,8 @@
         "content": "$2"
       }
     }
+  },
+  "looseFit": {
+    "message": "⚠️ Peut être mal compris"
   }
 }
