@@ -52,6 +52,7 @@ y recarga la pestaña donde estés probando.
 | ¿No es este sentido? | `POST /api/v1/captured_terms/:id/other_sense` (solo la app nueva, `Coco-Languages/coco`) |
 | Al mazo | `GET /api/v1/captured_terms/:id/flashcard_candidates` + `POST /api/v1/flashcards` |
 | Editar / borrar la carta recién creada | `PUT /api/v1/flashcards/:id` (front, back) · `DELETE /api/v1/flashcards/:id` |
+| Carta propia (el "+" del popup) | `POST /api/v1/flashcards/review` (revisión opcional de Coco) + `POST /api/v1/flashcards` con `card_type: custom` y `extra` {hint, note, review} |
 | ¿Algo raro? | `POST /api/v1/reports` (`captured_term_id`, `note`; guarda un `Report`, se revisa en `/admin/busquedas` de `coco`) |
 | Login | `POST /login` (el JWT vuelve en el header `authorization`) |
 | Idiomas | `GET /api/v1/my_languages` |

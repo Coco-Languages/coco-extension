@@ -49,6 +49,15 @@
       }
       .newsearch-btn:hover { background: #3a4152; }
       #search-form[hidden] + .result { border-top: 0; margin-top: 0; padding-top: 0; }
+      /* carta propia */
+      .newcard-btn { background: #fd9d5d; color: #0b1622; font-size: 18px; font-weight: 700; }
+      .newcard-btn:hover { background: #ffb385; }
+      .card-title { font-size: 14px; margin: 0 0 4px; }
+      .check { display: flex; align-items: center; gap: 6px; color: #c9ced4; margin-top: 12px; }
+      .check input { width: auto; }
+      .card-reason { color: #ffd8a8; margin: 6px 0 10px; }
+      .card-choice { border: 1px solid #2b3140; border-radius: 8px; padding: 6px 10px 10px; margin-bottom: 10px; }
+      .card-choice-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #6b7684; }
       [hidden] { display: none !important; }
     </style>
   </head>
@@ -71,6 +80,7 @@
         <div class="head-actions">
           <select class="coco-lang" id="lang" data-i18n-title="captureLanguage" hidden></select>
           <button class="newsearch-btn" id="newsearch" type="button" data-i18n-title="newSearch" hidden>🔍</button>
+          <button class="newsearch-btn newcard-btn" id="newcard" type="button" data-i18n-title="newCard">+</button>
         </div>
       </div>
       <form id="search-form">
@@ -85,6 +95,32 @@
         <button class="form-btn" id="search" type="submit" data-i18n="search"></button>
       </form>
       <div class="result" id="result" hidden></div>
+
+      <!-- Carta propia (el "+"): la misma que en la app (/cartas/nueva) -->
+      <form id="card-form" hidden>
+        <h2 class="card-title" data-i18n="customCardTitle"></h2>
+        <div class="card-fields"></div>
+        <label class="check"><input type="checkbox" id="card-review" /> <span data-i18n="customCardReview"></span></label>
+        <button class="form-btn" id="card-save" type="submit" data-i18n="customCardSubmit"></button>
+        <button class="form-btn form-btn--secondary" id="card-cancel" type="button" data-i18n="customCardCancel"></button>
+        <div class="status" id="card-status"></div>
+      </form>
+      <!-- Coco sugiere un cambio: la tuya y la de Coco, editables, ninguna marcada -->
+      <div id="card-suggestion" hidden>
+        <h2 class="card-title" data-i18n="customCardSuggestTitle"></h2>
+        <p class="card-reason" id="card-reason"></p>
+        <form class="card-choice" data-chosen="tuya">
+          <div class="card-choice-label" data-i18n="customCardYours"></div>
+          <div class="card-fields"></div>
+          <button class="form-btn" type="submit" data-i18n="customCardUseYours"></button>
+        </form>
+        <form class="card-choice" data-chosen="coco">
+          <div class="card-choice-label" data-i18n="customCardCocos"></div>
+          <div class="card-fields"></div>
+          <button class="form-btn" type="submit" data-i18n="customCardUseCocos"></button>
+        </form>
+        <div class="status" id="suggestion-status"></div>
+      </div>
       <div class="foot">
         <button class="link-btn" id="logout" type="button" data-i18n="logout"></button>
       </div>

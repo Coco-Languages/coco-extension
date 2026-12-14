@@ -417,5 +417,87 @@
   },
   "cardAdding": {
     "message": "Adding…"
+  },
+  "newCard": {
+    "message": "New card"
+  },
+  "customCardTitle": {
+    "message": "Your card"
+  },
+  "customCardReview": {
+    "message": "Have Coco check it before saving"
+  },
+  "customCardSubmit": {
+    "message": "Add to deck"
+  },
+  "customCardCancel": {
+    "message": "Cancel"
+  },
+  "customCardSuggestTitle": {
+    "message": "Coco suggests a change"
+  },
+  "customCardYours": {
+    "message": "Yours"
+  },
+  "customCardCocos": {
+    "message": "Coco's"
+  },
+  "customCardUseYours": {
+    "message": "Use mine"
+  },
+  "customCardUseCocos": {
+    "message": "Use Coco's"
+  },
+  "customCardFront": {
+    "message": "Front"
+  },
+  "customCardFrontPlaceholder": {
+    "message": "What you'll see: in your language, or a clue"
+  },
+  "customCardBack": {
+    "message": "Back"
+  },
+  "customCardBackPlaceholder": {
+    "message": "What you'll say, in the language you're learning"
+  },
+  "customCardHint": {
+    "message": "Hint (optional)"
+  },
+  "customCardHintPlaceholder": {
+    "message": "Helps if you get stuck"
+  },
+  "customCardNote": {
+    "message": "Note (optional)"
+  },
+  "customCardNotePlaceholder": {
+    "message": "Where it came from, when it's used"
+  },
+  "customCardBlank": {
+    "message": "The front and back can't be empty."
+  },
+  "customCardReviewing": {
+    "message": "Coco is checking it…"
+  },
+  "customCardAdded": {
+    "message": "Card added to your deck: “$front$” → “$back$”",
+    "placeholders": {
+      "front": {
+        "content": "$1"
+      },
+      "back": {
+        "content": "$2"
+      }
+    }
+  },
+  "customCardAddedReviewed": {
+    "message": "Coco checked it and found nothing to change. Card added: “$front$” → “$back$”",
+    "placeholders": {
+      "front": {
+        "content": "$1"
+      },
+      "back": {
+        "content": "$2"
+      }
+    }
   }
 }

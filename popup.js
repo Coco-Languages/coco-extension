@@ -63,6 +63,7 @@ $('password').addEventListener('keydown', (event) => {
 
 $('logout').addEventListener('click', () => {
   send('logout').then(() => {
+    closeCardForm();
     $('result').hidden = true;
     collapseForm(false);
     showView(false);
@@ -221,6 +222,104 @@ function renderLanguages() {
     })
     .catch(() => {});
 }
+
+// --- carta propia (el "+") ---
+// La misma carta que /cartas/nueva en la app: frente, dorso, pista y nota; si marcas la casilla, Coco
+// la revisa antes de guardarla y, si sugiere un cambio, eliges la tuya o la suya (ninguna marcada).
+
+const CARD_FIELDS = [
+  ['front', 'customCardFront', 'customCardFrontPlaceholder', 2],
+  ['back', 'customCardBack', 'customCardBackPlaceholder', 2],
+  ['hint', 'customCardHint', 'customCardHintPlaceholder', 1],
+  ['note', 'customCardNote', 'customCardNotePlaceholder', 1],
+];
+
+function fillCardFields(form, card = {}) {
+  form.querySelector('.card-fields').innerHTML = CARD_FIELDS.map(([name, label, placeholder, rows]) => `
+    <label>${escapeHtml(t(label))}
+      <textarea name="${name}" rows="${rows}" placeholder="${escapeHtml(t(placeholder))}">${escapeHtml(card[name] || '')}</textarea>
+    </label>`).join('');
+}
+
+function readCard(form) {
+  return Object.fromEntries(CARD_FIELDS.map(([name]) => [name, form.querySelector(`[name="${name}"]`).value.trim()]));
+}
+
+// Lo que se veía antes de abrir la carta (buscador, respuesta, lupa), para volver tal cual.
+let beforeCard = null;
+
+function openCardForm() {
+  if (!beforeCard) beforeCard = {form: $('search-form').hidden, result: $('result').hidden, newsearch: $('newsearch').hidden};
+  $('search-form').hidden = true;
+  $('result').hidden = true;
+  $('newsearch').hidden = true;
+  $('newcard').hidden = true;
+  $('card-suggestion').hidden = true;
+  $('card-form').hidden = false;
+  fillCardFields($('card-form'));
+  status('card-status', '');
+  $('card-form').querySelector('[name="front"]').focus();
+}
+
+function closeCardForm() {
+  $('card-form').hidden = true;
+  $('card-suggestion').hidden = true;
+  $('newcard').hidden = false;
+  if (beforeCard) {
+    $('search-form').hidden = beforeCard.form;
+    $('result').hidden = beforeCard.result;
+    $('newsearch').hidden = beforeCard.newsearch;
+  }
+  beforeCard = null;
+}
+
+function saveCustomCard(card, review, statusId) {
+  return send('createCustomCard', {card, review}).then(() => {
+    // como en la app: vuelve al formulario vacío, listo para otra
+    $('card-suggestion').hidden = true;
+    $('card-form').hidden = false;
+    fillCardFields($('card-form'));
+    const key = review && review.ok ? 'customCardAddedReviewed' : 'customCardAdded';
+    status('card-status', t(key, [card.front, card.back]), 'ok');
+  }).catch((error) => status(statusId, error.message, 'error'));
+}
+
+function showSuggestion(card, result) {
+  $('card-form').hidden = true;
+  $('card-suggestion').hidden = false;
+  $('card-reason').textContent = result.reason || '';
+  status('suggestion-status', '');
+  const revision = {ok: false, reason: result.reason, suggested: result.card, meta: result.meta};
+  document.querySelectorAll('.card-choice').forEach((form) => {
+    const chosen = form.dataset.chosen;
+    fillCardFields(form, chosen === 'coco' ? result.card : card);
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const picked = readCard(form);
+      if (!picked.front || !picked.back) return status('suggestion-status', t('customCardBlank'), 'error');
+      saveCustomCard(picked, {...revision, chosen}, 'suggestion-status');
+    };
+  });
+}
+
+$('newcard').addEventListener('click', openCardForm);
+$('card-cancel').addEventListener('click', closeCardForm);
+
+$('card-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const card = readCard($('card-form'));
+  if (!card.front || !card.back) return status('card-status', t('customCardBlank'), 'error');
+
+  $('card-save').disabled = true;
+  const done = () => ($('card-save').disabled = false);
+  if (!$('card-review').checked) return saveCustomCard(card, null, 'card-status').finally(done);
+
+  status('card-status', t('customCardReviewing'));
+  send('reviewCard', {card})
+    .then((result) => (result.ok ? saveCustomCard(card, {ok: true, meta: result.meta}, 'card-status') : showSuggestion(card, result)))
+    .catch((error) => status('card-status', error.message, 'error'))
+    .finally(done);
+});
 
 // --- servidores ---
 
