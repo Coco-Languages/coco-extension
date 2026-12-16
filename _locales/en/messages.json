@@ -192,6 +192,9 @@
   "understoodMany": {
     "message": "most natives understand it, not all"
   },
+  "listen": {
+    "message": "Listen"
+  },
   "understoodFew": {
     "message": "few natives understand it"
   },
@@ -247,6 +250,9 @@
   },
   "close": {
     "message": "Close"
+  },
+  "searchInProgress": {
+    "message": "Already searching. One moment…"
   },
   "searching": {
     "message": "Searching…"
@@ -418,7 +424,7 @@
   "cardAdding": {
     "message": "Adding…"
   },
-  "listen": {
-    "message": "Listen"
+  "looseFit": {
+    "message": "⚠️ May be misread"
   }
 }

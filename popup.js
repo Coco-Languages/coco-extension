@@ -88,10 +88,16 @@ $('context').addEventListener('keydown', (event) => {
   }
 });
 
+// La búsqueda que espera a la IA. Enter otra vez con la misma (Paco, 24/11: Enter en la oración
+// mientras buscaba) no la repite: avisa. Otra búsqueda distinta sí reemplaza a la anterior.
+let inFlight = null;
+
 $('search-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const word = $('word').value.trim();
   if (!word) return;
+  const key = JSON.stringify([word, $('context').value.trim(), mode]);
+  if (inFlight === key) return showNotice(t('searchInProgress'));
 
   stopRestore(); // una búsqueda nueva: la anterior, si llega, ya no se pinta encima
   showSearching();
@@ -101,11 +107,28 @@ $('search-form').addEventListener('submit', (event) => {
   // como la última búsqueda (restoreLastSearch).
   const context = $('context').value.trim();
   const show = (data) => showResult(data, word, context);
+  inFlight = key;
   searchStreaming({word, context, mode, remember: true}, show)
     .then(show)
     .catch(showError)
-    .finally(() => ($('search').disabled = false));
+    .finally(() => {
+      if (inFlight === key) inFlight = null;
+      $('search').disabled = false;
+    });
 });
+
+function showNotice(text) {
+  let note = document.querySelector('.search-notice');
+  if (!note) {
+    note = document.createElement('div');
+    note.className = 'search-notice';
+    note.setAttribute('role', 'status');
+    $('search').insertAdjacentElement('afterend', note);
+  }
+  note.textContent = text;
+  clearTimeout(showNotice.timer);
+  showNotice.timer = setTimeout(() => note.remove(), 3000);
+}
 
 function showSearching() {
   $('result').hidden = false;
