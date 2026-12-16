@@ -115,6 +115,9 @@
   "registerOffensive": {
     "message": "⚠ Offensive"
   },
+  "registerNonStandard": {
+    "message": "Non-standard"
+  },
   "registerFormal": {
     "message": "Formal"
   },

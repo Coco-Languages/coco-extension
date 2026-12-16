@@ -30,6 +30,7 @@ function bandTier(level) {
 // van en rojo: son advertencias antes de usar el término.
 const REGISTER_KEY = {
   colloquial: 'registerColloquial', slang: 'registerSlang', vulgar: 'registerVulgar', offensive: 'registerOffensive',
+  non_standard: 'registerNonStandard',
   formal: 'registerFormal', literary: 'registerLiterary', technical: 'registerTechnical',
 };
 
