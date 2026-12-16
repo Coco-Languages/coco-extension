@@ -195,6 +195,9 @@
   "understoodMany": {
     "message": "most natives understand it, not all"
   },
+  "listen": {
+    "message": "Listen"
+  },
   "understoodFew": {
     "message": "few natives understand it"
   },
