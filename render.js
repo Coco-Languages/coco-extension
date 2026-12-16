@@ -703,6 +703,11 @@ function renderExamples(examples) {
 // Sin botón si el navegador no habla o lista voces y ninguna es del idioma meta. Una oración suena
 // mejor que una palabra sola: con contexto la voz acierta los homógrafos ("I read it yesterday").
 // Espejo de speak_controller.js y dictionary/_speak en Coco-Languages/coco.
+// TODO (Michael, 2026-12-16: se lanza así en todos los idiomas, sabiendo que a veces falla): esta voz
+// pronuncia MAL algunas palabras, sobre todo los homógrafos del inglés ("read", "lead", "tear" salieron
+// mal el 13/11 aun dentro de una oración), y su acento es el del aparato, no el de la región de la
+// acepción. Reemplazarla por Gemini TTS desde el servidor con cada audio guardado (coco-hq BACKLOG ›
+// "Pronunciación exacta"): solo cambia el clic de wireSpeak, con esta voz como respaldo.
 let speakLang = '';
 
 function speakVoice(lang) {
