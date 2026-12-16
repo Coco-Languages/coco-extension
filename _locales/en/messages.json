@@ -115,6 +115,9 @@
   "registerOffensive": {
     "message": "⚠ Offensive"
   },
+  "registerNonStandard": {
+    "message": "Non-standard"
+  },
   "registerFormal": {
     "message": "Formal"
   },
@@ -247,6 +250,9 @@
   },
   "close": {
     "message": "Close"
+  },
+  "searchInProgress": {
+    "message": "Already searching. One moment…"
   },
   "searching": {
     "message": "Searching…"
