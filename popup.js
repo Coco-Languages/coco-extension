@@ -289,7 +289,8 @@ function showSuggestion(card, result) {
   $('card-suggestion').hidden = false;
   $('card-reason').textContent = result.reason || '';
   status('suggestion-status', '');
-  const revision = {ok: false, reason: result.reason, suggested: result.card, meta: result.meta};
+  // draft: tu carta antes de la revisión, para la historia de la carta (el servidor añade first_saved)
+  const revision = {ok: false, reason: result.reason, suggested: result.card, meta: result.meta, draft: card};
   document.querySelectorAll('.card-choice').forEach((form) => {
     const chosen = form.dataset.chosen;
     fillCardFields(form, chosen === 'coco' ? result.card : card);
@@ -316,7 +317,7 @@ $('card-form').addEventListener('submit', (event) => {
 
   status('card-status', t('customCardReviewing'));
   send('reviewCard', {card})
-    .then((result) => (result.ok ? saveCustomCard(card, {ok: true, meta: result.meta}, 'card-status') : showSuggestion(card, result)))
+    .then((result) => (result.ok ? saveCustomCard(card, {ok: true, meta: result.meta, draft: card}, 'card-status') : showSuggestion(card, result)))
     .catch((error) => status('card-status', error.message, 'error'))
     .finally(done);
 });
