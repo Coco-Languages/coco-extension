@@ -115,6 +115,9 @@
   "registerOffensive": {
     "message": "⚠ Offensant"
   },
+  "registerNonStandard": {
+    "message": "Non standard"
+  },
   "registerFormal": {
     "message": "Soutenu"
   },
@@ -192,6 +195,9 @@
   "understoodMany": {
     "message": "la plupart des natifs le comprennent, pas tous"
   },
+  "listen": {
+    "message": "Écouter"
+  },
   "understoodFew": {
     "message": "peu de natifs le comprennent"
   },
@@ -247,6 +253,9 @@
   },
   "close": {
     "message": "Fermer"
+  },
+  "searchInProgress": {
+    "message": "Recherche déjà en cours. Un instant…"
   },
   "searching": {
     "message": "Recherche…"
