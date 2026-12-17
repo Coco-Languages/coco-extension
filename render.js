@@ -217,12 +217,9 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   const sentenceLine = yourSentence
     ? `<div class="coco-your-sentence"><span class="coco-your-sentence-label">${escapeHtml(t('yourSentence'))}</span> “${escapeHtml(yourSentence)}”${speakButton(yourSentence)}</div>`
     : '';
-  // Idioma de lectura por defecto: la definición en "Ambos"; "¿cómo digo?" (las opciones, de entrada
-  // en la cara) en uno solo: el meta si la interfaz está en él, si no tu idioma (Michael, 2026-11-09).
-  // Igual que terms/show en la app.
-  const uiLang = chrome.i18n.getUILanguage().slice(0, 2);
-  const startView = !native ? 'both'
-    : (data.language_codes && data.language_codes.target === uiLang ? 'target' : 'native');
+  // Idioma de lectura por defecto: el meta, en la definición y en "¿cómo digo?"; la otra pestaña es
+  // "Bilingüe", sin pestaña de solo tu idioma (Michael y Paco, 2026-12-17). Igual que terms/show en la app.
+  const startView = 'target';
 
   const head = `
     ${headword}
@@ -264,7 +261,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
     ${hasDetails(response) || examples.length ? `
       <div class="coco-details">
         <div class="coco-langs">
-          ${[['target', langNames.target || t('viewTarget')], ['native', langNames.native || t('viewNative')], ['both', t('viewBoth')]]
+          ${[['target', langNames.target || t('viewTarget')], ['both', t('viewBoth')]]
             .map(([view, label]) => `<button class="coco-lang-btn ${view === startView ? 'coco-lang-btn--active' : ''}" type="button" data-view="${view}">${escapeHtml(label)}</button>`).join('')}
         </div>
         <div class="coco-details-body">${renderDetails(response, startView, term)}</div>
