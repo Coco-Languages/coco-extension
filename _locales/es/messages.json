@@ -171,11 +171,8 @@
   "viewTarget": {
     "message": "Meta"
   },
-  "viewNative": {
-    "message": "Nativo"
-  },
   "viewBoth": {
-    "message": "Ambos"
+    "message": "Bilingüe"
   },
   "openInCoco": {
     "message": "Abrir en Coco ↗"
