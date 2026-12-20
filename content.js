@@ -27,6 +27,15 @@ function mountUI() {
   root.appendChild(style);
   document.documentElement.appendChild(host);
 
+  // Las letras del sistema de diseño: @font-face solo vale en el documento, no dentro del Shadow DOM
+  // (render.js, fontFaceCss). Nombres de familia propios de Coco no chocan con los de la página.
+  if (!document.getElementById('coco-capture-fonts')) {
+    const fonts = document.createElement('style');
+    fonts.id = 'coco-capture-fonts';
+    fonts.textContent = fontFaceCss((path) => chrome.runtime.getURL(path));
+    (document.head || document.documentElement).appendChild(fonts);
+  }
+
   // Las teclas que se escriben en el popover no salen a la página: desde fuera del shadow DOM el
   // evento parece venir de un <div>, no de un campo, y YouTube lo tomaba como atajo ("m" silenciaba,
   // "k" pausaba; Michael, 12/11). Escape sigue cerrando.

@@ -750,7 +750,36 @@ function escapeHtml(value) {
   })[c]);
 }
 
+// Las letras del sistema de diseño (EB Garamond y Figtree, OFL, en fonts/, solo latín). En el popup van
+// con la ruta relativa; en el popover, como el Shadow DOM no registra @font-face, content.js las pone en
+// el documento con chrome.runtime.getURL (web_accessible_resources en manifest.json).
+const FONT_FILES = [
+  ['EB Garamond', 400, 'normal', 'eb-garamond-latin-400-normal'], ['EB Garamond', 500, 'normal', 'eb-garamond-latin-500-normal'],
+  ['EB Garamond', 400, 'italic', 'eb-garamond-latin-400-italic'], ['EB Garamond', 500, 'italic', 'eb-garamond-latin-500-italic'],
+  ['Figtree', 400, 'normal', 'figtree-latin-400-normal'], ['Figtree', 500, 'normal', 'figtree-latin-500-normal'],
+  ['Figtree', 600, 'normal', 'figtree-latin-600-normal'],
+];
+function fontFaceCss(urlFor) {
+  return FONT_FILES.map(([family, weight, style, file]) =>
+    `@font-face { font-family: "${family}"; font-style: ${style}; font-weight: ${weight}; font-display: swap; src: url("${urlFor(`fonts/${file}.woff2`)}") format("woff2"); }`
+  ).join('\n');
+}
+
 const CSS = `
+/* El sistema de diseño de Paco (coco-hq/design/system/tokens.css, 19/12/2026): los tokens que usa el
+   popover, en :host (Shadow DOM) y :root (popup). Igual que la app (coco#88); un cambio se hace allá. */
+:host, :root {
+  --bg: #1b1d1d; --surface-1: #232626; --surface-2: #2b2f2e; --surface-3: #353938;
+  --line: rgba(244, 241, 230, 0.10); --line-strong: rgba(244, 241, 230, 0.40);
+  --ink: #f4f1e6; --ink-muted: #bab7af; --ink-subtle: #a19f97; --ink-disabled: #65635c; --ink-inverse: #1b1d1d;
+  --green: #8ff394; --green-pressed: #7bd77f; --on-green: #102414; --green-soft: #2b3b2e;
+  --orange: #fd9d5d; --orange-soft: #3b2f26; --sky: #cbf4ff; --sky-soft: #303738;
+  --coral: #ff5562; --coral-text: #ff7a84; --coral-soft: #3f2628; --butter: #f2d06b; --butter-soft: #373427;
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --radius-sm: 10px; --radius-md: 14px; --radius-lg: 20px; --radius-full: 999px;
+  --font-serif: "EB Garamond", "Iowan Old Style", Georgia, serif;
+  --font-sans: Figtree, -apple-system, "SF Pro Text", system-ui, sans-serif;
+}
 :host { all: initial; }
 .coco-bubble, .coco-popover {
   position: absolute;
@@ -759,29 +788,29 @@ const CSS = `
   border-radius: 10px;
 }
 .coco-bubble {
-  background: #12b886; color: #fff; border: 0; cursor: pointer;
+  background: var(--green); color: var(--on-green); border: 0; cursor: pointer;
   font-size: 13px; font-weight: 600; padding: 7px 12px;
 }
 .coco-popover {
-  background: #1d2129; color: #f2f4f7; width: 300px; padding: 12px 14px;
+  background: var(--bg); color: var(--ink); width: 300px; padding: 12px 14px;
   font-size: 14px; line-height: 1.45;
 }
 .coco-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .coco-term { font-weight: 700; font-size: 15px; }
 .coco-headword { font-weight: 700; font-size: 18px; margin-bottom: 4px; }
-.coco-your-sentence { color: #aeb6bf; font-style: italic; margin: 0 0 8px; }
-.coco-your-sentence-label { font-style: normal; font-weight: 600; color: #9aa4b2; }
-.coco-headword-form { font-weight: 400; color: #9aa4b2; }
+.coco-your-sentence { color: var(--ink-muted); font-style: italic; margin: 0 0 8px; }
+.coco-your-sentence-label { font-style: normal; font-weight: 600; color: var(--ink-muted); }
+.coco-headword-form { font-weight: 400; color: var(--ink-muted); }
 .coco-speak { background: none; border: 0; padding: 0 4px; margin: 0; font: inherit; font-size: 0.85em; line-height: 1;
   cursor: pointer; opacity: 0.7; vertical-align: middle; }
 .coco-speak:hover, .coco-speak:focus-visible { opacity: 1; }
-.coco-close { background: none; border: 0; color: #9aa4b2; font-size: 18px; cursor: pointer; line-height: 1; }
+.coco-close { background: none; border: 0; color: var(--ink-muted); font-size: 18px; cursor: pointer; line-height: 1; }
 .coco-lang {
-  margin-left: auto; background: #2b3140; color: #9aa4b2; border: 0; border-radius: 999px;
+  margin-left: auto; background: var(--surface-2); color: var(--ink-muted); border: 0; border-radius: 999px;
   padding: 3px 6px; font-size: 12px; max-width: 110px; cursor: pointer;
 }
 .coco-body { margin-top: 8px; }
-.coco-loading, .coco-error { color: #9aa4b2; font-size: 13px; }
+.coco-loading, .coco-error { color: var(--ink-muted); font-size: 13px; }
 /* "Buscando…" y "Llega el matiz…" laten igual (como el botón de buscar en la app) */
 .coco-loading { animation: coco-pulse 1.2s ease-in-out infinite; }
 .coco-nuance { margin-top: 8px; }
@@ -792,23 +821,23 @@ const CSS = `
 }
 @keyframes coco-fill-in { from { opacity: 0; transform: translateY(4px); } }
 @keyframes coco-pulse { 50% { opacity: 0.4; } }
-.coco-error { color: #ffa8a8; }
-.coco-notice { font-size: 12px; color: #9aa4b2; margin-bottom: 6px; }
+.coco-error { color: var(--coral-text); }
+.coco-notice { font-size: 12px; color: var(--ink-muted); margin-bottom: 6px; }
 /* arriba tu idioma, grande (se entiende de un vistazo); abajo la seña en el idioma meta, más
    chica y atenuada (Michael, 2026-11-08). Igual que _gloss en la app. */
 .coco-translation { font-weight: 600; font-size: 15px; line-height: 1.3; }
-.coco-disambiguator { color: #f2f4f7; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.coco-disambiguator { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; }
 .coco-translation:empty { display: none; }
-.coco-translation + .coco-disambiguator { margin-top: 3px; color: #c9d1db; font-size: 14px; font-weight: 400; }
+.coco-translation + .coco-disambiguator { margin-top: 3px; color: var(--ink-muted); font-size: 14px; font-weight: 400; }
 .coco-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .coco-btn {
-  background: #2b3140; color: #f2f4f7; border: 0; border-radius: 8px;
+  background: var(--surface-2); color: var(--ink); border: 0; border-radius: 8px;
   padding: 7px 11px; font-size: 13px; font-weight: 600; cursor: pointer;
 }
-.coco-btn--primary { background: #12b886; color: #08130f; }
+.coco-btn--primary { background: var(--green); color: var(--on-green); }
 .coco-btn:disabled { opacity: .6; cursor: default; }
 .coco-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.coco-chip { background: rgba(137,141,146,.15); color: #ced4da; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; }
+.coco-chip { background: var(--surface-3); color: var(--ink-muted); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; }
 .coco-chip--level { position: relative; cursor: help; outline: none; }
 .coco-tip-icon { margin-left: 5px; opacity: .7; font-weight: 400; }
 .coco-chip--verdict { position: relative; cursor: help; outline: none; }
@@ -818,81 +847,104 @@ const CSS = `
 .coco-chip--level:hover::after, .coco-chip--level:focus-visible::after,
 .coco-chip--verdict[data-tip]:hover::after, .coco-chip--verdict[data-tip]:focus-visible::after {
   content: attr(data-tip); position: absolute; pointer-events: none; top: calc(100% + 6px); left: 0; z-index: 5; width: 240px;
-  padding: 8px 10px; border-radius: 8px; background: #12161d; border: 1px solid #2b3140;
-  box-shadow: 0 6px 18px rgba(0,0,0,.4); color: #f2f4f7; font-size: 12px; font-weight: 400;
+  padding: 8px 10px; border-radius: 8px; background: var(--surface-1); border: 1px solid var(--line);
+  box-shadow: 0 6px 18px rgba(0,0,0,.4); color: var(--ink); font-size: 12px; font-weight: 400;
   line-height: 1.4; white-space: pre-line;
 }
-.coco-chip--band-top1000, .coco-chip--deck_now { background: rgba(18,184,134,.3); color: #38d9a9; }
-.coco-chip--band-top2000 { background: rgba(18,184,134,.14); color: #96f2d7; }
-.coco-chip--band-top5000, .coco-chip--later { background: rgba(252,199,40,.2); color: #fcc728; }
-.coco-chip--band-rare { background: rgba(247,103,7,.18); color: #ff8a4c; }
+.coco-chip--band-top1000, .coco-chip--deck_now { background: var(--surface-3); color: var(--sky); }
+.coco-chip--band-top2000 { background: var(--surface-3); color: var(--ink-muted); }
+.coco-chip--band-top5000, .coco-chip--later { background: var(--butter-soft); color: var(--butter); }
+.coco-chip--band-rare { background: var(--orange-soft); color: var(--orange); }
 .coco-usage { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.coco-chip--warning { background: rgba(250,82,82,.18); color: #ff8787; }
+.coco-chip--warning { background: var(--coral-soft); color: var(--coral-text); }
 /* región: resalta como advertencia (fuera de ahí puede no usarse); 📍 y no bandera, como la app */
-.coco-chip--region { background: rgba(32,201,151,.16); color: #63e6be; }
-.coco-chip--understood-almost_all { background: rgba(18,184,134,.18); color: #38d9a9; }
-.coco-chip--understood-many { background: rgba(252,199,40,.2); color: #fcc728; }
-.coco-chip--understood-few { background: rgba(250,82,82,.18); color: #ff8787; }
-.coco-reason { color: #9aa4b2; font-size: 12px; margin-top: 4px; }
-.coco-saved { color: #12b886; font-size: 13px; font-weight: 600; }
+.coco-chip--region { background: var(--surface-3); color: var(--ink-muted); }
+.coco-chip--understood-almost_all { background: var(--surface-3); color: var(--sky); }
+.coco-chip--understood-many { background: var(--butter-soft); color: var(--butter); }
+.coco-chip--understood-few { background: var(--coral-soft); color: var(--coral-text); }
+.coco-reason { color: var(--ink-muted); font-size: 12px; margin-top: 4px; }
+.coco-saved { color: var(--green); font-size: 13px; font-weight: 600; }
 .coco-cardpick { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .coco-cardpick .coco-label { margin: 0; }
-.coco-cardopt { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid #2b3140; border-radius: 8px; font-size: 13px; }
-.coco-cardopt:focus-within { border-color: #267dff; }
+.coco-cardopt { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.coco-cardopt:focus-within { border-color: var(--green); }
 .coco-cardopt .coco-card-input { margin-top: 0; }
-.coco-cardopt-back { color: #c9d1db; }
+.coco-cardopt-back { color: var(--ink-muted); }
 .coco-cardopt-add { align-self: flex-start; }
 .coco-cardopt--saving { opacity: .6; }
-.coco-pick-back { all: unset; cursor: pointer; color: #4f8cff; font-size: 13px; font-weight: 600; }
+.coco-pick-back { all: unset; cursor: pointer; color: var(--green); font-size: 13px; font-weight: 600; }
 .coco-saved-term { font-weight: 700; margin-bottom: 4px; }
-.coco-toast { position: sticky; top: 0; z-index: 2; margin-bottom: 8px; padding: 8px 12px; border-radius: 8px; background: #12b886; color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,.3); animation: coco-toast-in .25s ease-out; transition: opacity .4s, transform .4s; }
+.coco-toast { position: sticky; top: 0; z-index: 2; margin-bottom: 8px; padding: 8px 12px; border-radius: 8px; background: var(--green); color: var(--on-green); font-size: 13px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,.3); animation: coco-toast-in .25s ease-out; transition: opacity .4s, transform .4s; }
 .coco-toast--out { opacity: 0; transform: translateY(-6px); }
 @keyframes coco-toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-.coco-card-preview--new { animation: coco-card-pop .45s ease-out; border-color: #12b886; }
+.coco-card-preview--new { animation: coco-card-pop .45s ease-out; border-color: var(--green); }
 @keyframes coco-card-pop { 0% { transform: scale(.94); opacity: 0; } 60% { transform: scale(1.03); opacity: 1; } 100% { transform: scale(1); } }
-.coco-card-preview { margin-top: 6px; border: 1px solid #2b3140; border-radius: 8px; overflow: hidden; font-size: 13px; }
-.coco-card-side { padding: 6px 10px; color: #f2f4f7; }
+.coco-card-preview { margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 13px; }
+.coco-card-side { padding: 6px 10px; color: var(--ink); }
 .coco-card-text { white-space: pre-line; } /* el frente/dorso editado puede tener varias líneas */
-.coco-card-side + .coco-card-side { border-top: 1px dashed #2b3140; }
+.coco-card-side + .coco-card-side { border-top: 1px dashed var(--line); }
 .coco-card-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 4px 10px 8px; }
-.coco-card-edit, .coco-card-cancel, .coco-card-delete { all: unset; cursor: pointer; color: #4f8cff; font-size: 12px; font-weight: 600; }
-.coco-card-delete { color: #ffa8a8; margin-left: auto; }
+.coco-card-edit, .coco-card-cancel, .coco-card-delete { all: unset; cursor: pointer; color: var(--green); font-size: 12px; font-weight: 600; }
+.coco-card-delete { color: var(--coral-text); margin-left: auto; }
 .coco-card-delete--armed { font-weight: 700; }
-.coco-card-input { box-sizing: border-box; width: 100%; margin-top: 2px; padding: 6px 8px; border: 1px solid #2b3140; border-radius: 6px; background: #12151c; color: #f2f4f7; font: inherit; resize: vertical; }
+.coco-card-input { box-sizing: border-box; width: 100%; margin-top: 2px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-1); color: var(--ink); font: inherit; resize: vertical; }
 .coco-card-error { padding: 0 10px 8px; }
-.coco-card-label { display: block; color: #9aa4b2; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.coco-card-label { display: block; color: var(--ink-muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .coco-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.coco-link { display: inline-block; margin-top: 10px; color: #9aa4b2; font-size: 12px; }
-.coco-report-open { background: none; border: 0; padding: 0; color: #898d92; font-size: 12px; cursor: pointer; }
+.coco-link { display: inline-block; margin-top: 10px; color: var(--ink-muted); font-size: 12px; }
+.coco-report-open { background: none; border: 0; padding: 0; color: var(--ink-muted); font-size: 12px; cursor: pointer; }
 .coco-report { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
 .coco-report[hidden] { display: none; }
-.coco-report-note { box-sizing: border-box; width: 100%; background: #12161d; border: 1px solid #2b3140; border-radius: 8px; color: #f2f4f7; font: inherit; font-size: 13px; padding: 6px 8px; resize: vertical; }
-.coco-report-thanks { margin-top: 8px; color: #9aa4b2; font-size: 12px; }
-.coco-other-sense { display: block; margin-top: 8px; background: none; border: 0; padding: 0; color: #898d92; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.coco-report-note { box-sizing: border-box; width: 100%; background: var(--surface-1); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; font-size: 13px; padding: 6px 8px; resize: vertical; }
+.coco-report-thanks { margin-top: 8px; color: var(--ink-muted); font-size: 12px; }
+.coco-other-sense { display: block; margin-top: 8px; background: none; border: 0; padding: 0; color: var(--ink-muted); font-size: 12px; text-decoration: underline; cursor: pointer; }
 .coco-sense-examples { margin: 4px 0 0; padding-left: 18px; }
 .coco-sense-examples li { margin-bottom: 4px; font-style: italic; }
-.coco-sense-source { margin-left: 4px; color: #898d92; font-size: 11px; font-style: normal; }
-.coco-details { margin-top: 12px; border-top: 1px solid #2b3140; padding-top: 8px; font-size: 13px; }
+.coco-sense-source { margin-left: 4px; color: var(--ink-muted); font-size: 11px; font-style: normal; }
+.coco-details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 13px; }
 .coco-details p { margin: 0 0 8px; }
-.coco-langs { display: inline-flex; gap: 2px; background: #12161d; border-radius: 999px; padding: 2px; margin-bottom: 8px; }
-.coco-lang-btn { background: none; border: 0; color: #9aa4b2; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-.coco-lang-btn--active { background: #2b3140; color: #f2f4f7; }
-.coco-meaning { color: #f2f4f7; }
-.coco-label { color: #f59f00; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin: 10px 0 4px; }
-.coco-muted { color: #9aa4b2; }
+.coco-langs { display: inline-flex; gap: 2px; background: var(--surface-1); border-radius: 999px; padding: 2px; margin-bottom: 8px; }
+.coco-lang-btn { background: none; border: 0; color: var(--ink-muted); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.coco-lang-btn--active { background: var(--surface-2); color: var(--ink); }
+.coco-meaning { color: var(--ink); }
+.coco-label { color: var(--orange); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin: 10px 0 4px; }
+.coco-muted { color: var(--ink-muted); }
 .coco-examples, .coco-options { margin: 0; padding-left: 18px; }
 .coco-examples li, .coco-options li { margin-bottom: 6px; }
 .coco-option-phrase { font-weight: 700; }
 .coco-option-head { display: flex; align-items: center; gap: 8px; }
-.coco-option-card { all: unset; cursor: pointer; margin-left: auto; padding: 3px 10px; border-radius: 999px; background: #267dff; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.coco-option-card--done { cursor: default; background: rgba(48, 209, 88, 0.15); color: #30d158; }
-.coco-option-open { all: unset; cursor: pointer; display: inline-block; margin-top: 4px; color: #4f8cff; font-size: 12px; }
+.coco-option-card { all: unset; cursor: pointer; margin-left: auto; padding: 3px 10px; border-radius: 999px; background: var(--green); color: var(--on-green); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.coco-option-card--done { cursor: default; background: var(--green-soft); color: var(--green); }
+.coco-option-open { all: unset; cursor: pointer; display: inline-block; margin-top: 4px; color: var(--green); font-size: 12px; }
 .coco-option-chips { margin-top: 4px; }
-.coco-option-sentence { font-style: italic; color: #aeb6bf; margin-top: 4px; }
-.coco-note { color: #ced4da; font-size: 12px; margin-top: 2px; }
+.coco-option-sentence { font-style: italic; color: var(--ink-muted); margin-top: 4px; }
+.coco-note { color: var(--ink-muted); font-size: 12px; margin-top: 2px; }
 .coco-mynote-box { margin-top: 10px; }
 .coco-mynote { display: flex; align-items: baseline; gap: 8px; width: 100%; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; }
-.coco-mynote-text { flex: 1; color: #e8d9b0; font-size: 13px; border-left: 3px solid #d9a441; padding-left: 8px; white-space: pre-line; }
-.coco-mynote-action { color: #9aa4b2; font-size: 12px; }
-.coco-mynote-input { width: 100%; box-sizing: border-box; background: #12161d; color: #f2f4f7; border: 1px solid #2b3140; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; resize: vertical; margin-bottom: 6px; }
+.coco-mynote-text { flex: 1; color: var(--ink); font-size: 13px; border-left: 3px solid var(--butter); padding-left: 8px; white-space: pre-line; }
+.coco-mynote-action { color: var(--ink-muted); font-size: 12px; }
+.coco-mynote-input { width: 100%; box-sizing: border-box; background: var(--surface-1); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; resize: vertical; margin-bottom: 6px; }
+
+/* ---- Sistema de diseño de Paco: letras y formas (como aidict.css en la app, coco#88) ---- */
+.coco-bubble, .coco-popover { font-family: var(--font-sans); border-radius: var(--radius-md); box-shadow: var(--shadow-float), inset 0 0 0 1px var(--line); }
+.coco-popover { width: 320px; padding: 14px 16px; }
+.coco-headword, .coco-term, .coco-saved-term, .coco-option-phrase { font-family: var(--font-serif); font-style: italic; font-weight: 500; }
+.coco-headword { font-size: 26px; line-height: 30px; }
+.coco-headword-form { font-style: normal; font-size: 17px; }
+.coco-disambiguator, .coco-meaning, .coco-details p, .coco-examples li, .coco-options li, .coco-sense-examples li,
+.coco-your-sentence, .coco-option-sentence, .coco-mynote-text, .coco-card-side { font-family: var(--font-serif); }
+.coco-translation + .coco-disambiguator { font-size: 16px; }
+.coco-details { font-size: 15px; line-height: 1.45; }
+.coco-label { font-family: var(--font-sans); font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--orange); }
+.coco-card-label { letter-spacing: .08em; color: var(--ink-subtle); }
+.coco-btn { border-radius: var(--radius-sm); font-family: var(--font-sans); padding: 8px 12px; font-size: 14px; }
+.coco-btn--primary:hover { background: var(--green-pressed); }
+.coco-option-card { border-radius: var(--radius-sm); }
+.coco-chip { font-family: var(--font-sans); font-weight: 500; }
+/* el selector de idioma: control segmentado, lo elegido en crema (el verde es para actuar) */
+.coco-langs { background: var(--surface-2); padding: 3px; }
+.coco-lang-btn--active { background: var(--ink); color: var(--ink-inverse); }
+.coco-card-preview, .coco-cardopt { border-radius: var(--radius-sm); }
+.coco-mynote-text { border-left-color: var(--orange); }
+.coco-popover :is(button, a, input, textarea, select):focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 `;

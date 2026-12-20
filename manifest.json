@@ -1,10 +1,12 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
-  "permissions": ["storage"],
+  "permissions": [
+    "storage"
+  ],
   "host_permissions": [
     "http://localhost:3000/*",
     "https://coco-production-d79a.up.railway.app/*",
@@ -16,8 +18,13 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["render.js", "content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "render.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
@@ -25,5 +32,15 @@
   "action": {
     "default_popup": "popup.html",
     "default_title": "Coco Capture"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/*.woff2"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
 }
