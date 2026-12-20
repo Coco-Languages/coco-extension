@@ -752,12 +752,14 @@ function escapeHtml(value) {
 
 // Las letras del sistema de diseño (EB Garamond y Figtree, OFL, en fonts/, solo latín). En el popup van
 // con la ruta relativa; en el popover, como el Shadow DOM no registra @font-face, content.js las pone en
-// el documento con chrome.runtime.getURL (web_accessible_resources en manifest.json).
+// el documento con chrome.runtime.getURL (web_accessible_resources en manifest.json). Se registran como
+// "Coco EB Garamond" y "Coco Figtree": con el nombre de siempre, una página que ya usa esas letras
+// tomaría las nuestras, o nosotros las suyas (Michael, revisión de extensión#50).
 const FONT_FILES = [
-  ['EB Garamond', 400, 'normal', 'eb-garamond-latin-400-normal'], ['EB Garamond', 500, 'normal', 'eb-garamond-latin-500-normal'],
-  ['EB Garamond', 400, 'italic', 'eb-garamond-latin-400-italic'], ['EB Garamond', 500, 'italic', 'eb-garamond-latin-500-italic'],
-  ['Figtree', 400, 'normal', 'figtree-latin-400-normal'], ['Figtree', 500, 'normal', 'figtree-latin-500-normal'],
-  ['Figtree', 600, 'normal', 'figtree-latin-600-normal'],
+  ['Coco EB Garamond', 400, 'normal', 'eb-garamond-latin-400-normal'], ['Coco EB Garamond', 500, 'normal', 'eb-garamond-latin-500-normal'],
+  ['Coco EB Garamond', 400, 'italic', 'eb-garamond-latin-400-italic'], ['Coco EB Garamond', 500, 'italic', 'eb-garamond-latin-500-italic'],
+  ['Coco Figtree', 400, 'normal', 'figtree-latin-400-normal'], ['Coco Figtree', 500, 'normal', 'figtree-latin-500-normal'],
+  ['Coco Figtree', 600, 'normal', 'figtree-latin-600-normal'],
 ];
 function fontFaceCss(urlFor) {
   return FONT_FILES.map(([family, weight, style, file]) =>
@@ -777,8 +779,8 @@ const CSS = `
   --coral: #ff5562; --coral-text: #ff7a84; --coral-soft: #3f2628; --butter: #f2d06b; --butter-soft: #373427;
   --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.35);
   --radius-sm: 10px; --radius-md: 14px; --radius-lg: 20px; --radius-full: 999px;
-  --font-serif: "EB Garamond", "Iowan Old Style", Georgia, serif;
-  --font-sans: Figtree, -apple-system, "SF Pro Text", system-ui, sans-serif;
+  --font-serif: "Coco EB Garamond", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Coco Figtree", -apple-system, "SF Pro Text", system-ui, sans-serif;
 }
 :host { all: initial; }
 .coco-bubble, .coco-popover {

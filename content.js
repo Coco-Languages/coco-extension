@@ -28,7 +28,7 @@ function mountUI() {
   document.documentElement.appendChild(host);
 
   // Las letras del sistema de diseño: @font-face solo vale en el documento, no dentro del Shadow DOM
-  // (render.js, fontFaceCss). Nombres de familia propios de Coco no chocan con los de la página.
+  // (render.js, fontFaceCss). Con nombre propio ("Coco Figtree"), no tocan las letras de la página.
   if (!document.getElementById('coco-capture-fonts')) {
     const fonts = document.createElement('style');
     fonts.id = 'coco-capture-fonts';
