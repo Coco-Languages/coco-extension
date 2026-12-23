@@ -175,6 +175,9 @@ async function createCard({termId, card}) {
       front: card.front,
       back: card.back,
       extra: card.extra || {},
+      // la búsqueda de donde salió la candidata: de ella salen la oración y el contenido de la carta
+      // (Opción A, Michael, 23/12/2026). Un Coco de antes no lo manda y no pasa nada.
+      response_id: card.response_id,
       language_role_id: id,
     },
   });
