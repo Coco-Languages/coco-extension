@@ -126,10 +126,15 @@ async function saveNote({termId, note}) {
   return api(`/api/v1/captured_terms/${termId}/note${query}`, {method: 'PUT', body: {note}});
 }
 
-// "¿No es este sentido?": misma respuesta que search, con la entrada nueva.
-async function otherSense({termId}) {
+// "¿No es este sentido?": misma respuesta que search, con la entrada nueva. `responseId`: la respuesta
+// que se ve (buscar A, luego B, luego A otra vez vuelve a la de A, que no es la última). Un Coco de
+// antes lo ignora y rechaza la última.
+async function otherSense({termId, responseId}) {
   const id = await roleId();
-  const query = id ? `?language_role_id=${id}` : '';
+  const params = new URLSearchParams();
+  if (id) params.set('language_role_id', id);
+  if (responseId) params.set('response_id', responseId);
+  const query = params.toString() ? `?${params}` : '';
   return api(`/api/v1/captured_terms/${termId}/other_sense${query}`, {method: 'POST'});
 }
 
