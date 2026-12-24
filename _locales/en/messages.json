@@ -337,6 +337,9 @@
   "otherExamples": {
     "message": "Other real examples"
   },
+  "shareWithFriend": {
+    "message": "Share a definition with a friend"
+  },
   "reportOpen": {
     "message": "Something off?"
   },
