@@ -90,6 +90,24 @@ function extensionAlive() {
   try { return Boolean(chrome.runtime && chrome.runtime.id); } catch (_) { return false; }
 }
 
+// Al servidor nunca va la dirección de la página, solo su dominio ("https://elpais.com"), y de un sitio
+// privado (correo, chats, documentos, IAs, cuentas) o de red interna, nada. Espejo de
+// Sense.public_origin y PRIVATE_HOSTS (coco/app/models/sense.rb): el servidor recorta igual, por si acaso.
+const PRIVATE_HOSTS = new RegExp('(^|\\.)((mail|webmail|accounts?|login|app|platform|admin|dashboard|intranet)\\.|' +
+  '(docs|drive|calendar|chat|keep|meet|gemini)\\.google|outlook\\.(live|office)|office|' +
+  'teams\\.microsoft|copilot\\.microsoft|icloud|proton|whatsapp|messenger|facebook|instagram|' +
+  'discord|slack|telegram|signal|linkedin|notion|chatgpt|claude|perplexity|excalidraw|codeshare|' +
+  'fiverr|upwork|mycoco|localhost|vercel\\.app|railway\\.app)\\b');
+
+function publicOrigin(href) {
+  let url;
+  try { url = new URL(href); } catch (_) { return null; }
+  if (!/^https?:$/.test(url.protocol)) return null;
+  const name = url.hostname.toLowerCase();
+  if (PRIVATE_HOSTS.test(name) || !name.includes('.') || /^[\d.]+$/.test(name)) return null;
+  return `${url.protocol}//${name}`;
+}
+
 function onSelectionEnd(event) {
   if (!extensionAlive()) return clearUI();
   if (host && event.composedPath().includes(host)) return; // clic dentro de nuestra UI
@@ -101,10 +119,13 @@ function onSelectionEnd(event) {
     if (!word || word.length > MAX_SELECTION) return clearUI();
 
     const range = field ? null : selection.getRangeAt(0);
+    // lo que tú escribes (un campo, un editor) es tuyo, no de la página: sin dominio, el servidor
+    // nunca lo enseña como ejemplo a otros
+    const typed = field || document.activeElement?.isContentEditable;
     lastSelection = {
       word,
       context: field ? field.context : sentenceAround(range),
-      url: location.href,
+      url: typed ? null : publicOrigin(location.href),
     };
     showBubble(field ? fieldRect(field.el, event) : range.getBoundingClientRect());
   }, 0);

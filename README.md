@@ -46,7 +46,7 @@ y recarga la pestaña donde estés probando.
 
 | Acción | Endpoint |
 |---|---|
-| Buscar | `POST /api/v1/ai_dictionary/search_stream` (NDJSON: primero la cabeza con el gloss y la banda, luego la respuesta completa; manda `context_url`). Si el servidor no la tiene (404), `POST /api/v1/ai_dictionary/search` |
+| Buscar | `POST /api/v1/ai_dictionary/search_stream` (NDJSON: primero la cabeza con el gloss y la banda, luego la respuesta completa; manda `context_url`: solo el dominio de la página, nada si es un sitio privado o si lo escribiste tú en un campo, `publicOrigin` en `content.js`). Si el servidor no la tiene (404), `POST /api/v1/ai_dictionary/search` |
 | A mi lista | `PUT /api/v1/captured_terms/:id/add_to_list` |
 | Tu nota (sale en el dorso de sus cartas) | `PUT /api/v1/captured_terms/:id/note` (solo la app nueva) |
 | ¿No es este sentido? | `POST /api/v1/captured_terms/:id/other_sense` (solo la app nueva, `Coco-Languages/coco`) |
@@ -58,7 +58,7 @@ y recarga la pestaña donde estés probando.
 | Idiomas | `GET /api/v1/my_languages` |
 | Errores de la extensión (bugs de JS) | `POST /api/v1/client_errors` (`message`, `stack`, `context` popover/popup/background, `version`; el servidor los reenvía a Sentry con `source: extension`). Lo manda `background.js`; `render.js` atrapa los del popover y el popup. Solo app nueva; un servidor viejo contesta 404 y no pasa nada |
 
-`captured_terms.context_url` ya existía, así que la URL de origen no necesitó migración.
+`captured_terms.context_url` guarda solo el dominio (desde la 0.6.5 la extensión ya no manda la dirección completa).
 
 El selector de idioma sí pidió backend: los endpoints V1 aceptan ahora `language_role_id`
 (concern `V1Role`), y hay un `GET /api/v1/my_languages`. Se hizo así para NO reusar
