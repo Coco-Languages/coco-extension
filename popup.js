@@ -42,6 +42,7 @@ function showView(loggedIn) {
 send('config').then(({apiBase, webBase, token}) => {
   $('apiBase').value = apiBase;
   $('webBase').value = webBase;
+  $('share').href = `${webBase}/compartir`;
   showView(Boolean(token));
 });
 
