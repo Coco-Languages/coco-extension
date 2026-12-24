@@ -337,14 +337,8 @@
   "otherExamples": {
     "message": "Otros ejemplos reales"
   },
-  "shareOpen": {
-    "message": "Compartir ↗"
-  },
-  "shareCopied": {
-    "message": "Link copiado"
-  },
-  "shareOpenPage": {
-    "message": "Abrir para compartir"
+  "shareWithFriend": {
+    "message": "Compartir una definición con un amigo"
   },
   "reportOpen": {
     "message": "¿Algo raro?"

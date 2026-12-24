@@ -182,13 +182,6 @@ async function createCard({termId, card}) {
 }
 
 // "¿Algo raro?": un Report con la entrada y la nota (opcional).
-// "Compartir": link público con la última respuesta de la entrada (SharedDefinition en Coco).
-async function share({termId, word}) {
-  const id = await roleId();
-  const query = id ? `?language_role_id=${id}` : '';
-  return api(`/api/v1/captured_terms/${termId}/share${query}`, {method: 'POST', body: {word}});
-}
-
 async function report({termId, note}) {
   return api('/api/v1/reports', {method: 'POST', body: {captured_term_id: termId, note}});
 }
@@ -259,7 +252,7 @@ self.addEventListener('unhandledrejection', (event) => {
   reportError({message: reason.message || String(event.reason), stack: reason.stack, context: 'background'});
 });
 
-const HANDLERS = {reportError, search, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, cardCandidates, createCard, updateCard, deleteCard, share, report, login, logout, languages, setLanguage, config: () => config()};
+const HANDLERS = {reportError, search, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, cardCandidates, createCard, updateCard, deleteCard, report, login, logout, languages, setLanguage, config: () => config()};
 
 // searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
 chrome.runtime.onConnect.addListener((port) => {

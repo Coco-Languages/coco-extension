@@ -269,10 +269,8 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
       </div>` : ''}
     <div class="coco-foot">
       <a class="coco-link" target="_blank" rel="noreferrer">${t('openInCoco')}</a>
-      ${term.id ? `<button class="coco-share-open" type="button">${t('shareOpen')}</button>` : ''}
       <button class="coco-report-open" type="button">${t('reportOpen')}</button>
     </div>
-    <div class="coco-share" hidden></div>
     <div class="coco-report" hidden>
       <textarea class="coco-report-note" rows="2" placeholder="${escapeHtml(t('reportPlaceholder'))}"></textarea>
       <button class="coco-btn" type="button" data-report-send>${t('reportSend')}</button>
@@ -353,27 +351,6 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
         .catch((error) => { reportBug(error); if (onError) onError(error.message); });
     });
   }
-
-  // "Compartir": un link público con esta respuesta (/d/:token en Coco, SharedDefinition) para
-  // mandárselo a alguien. Se copia y queda a la vista; abrirlo en Coco da la hoja de compartir del
-  // teléfono. Espejo del botón "Compartir" de terms/show en Coco-Languages/coco.
-  const shareOpen = body.querySelector('.coco-share-open');
-  if (shareOpen) shareOpen.addEventListener('click', () => {
-    shareOpen.disabled = true;
-    send('share', {termId: term.id, word: searchedWord})
-      .then(({url}) => {
-        const box = body.querySelector('.coco-share');
-        box.hidden = false;
-        box.innerHTML = `<input class="coco-share-url" readonly value="${escapeHtml(url)}">
-          <a class="coco-link" href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${t('shareOpenPage')}</a>`;
-        const input = box.querySelector('input');
-        input.addEventListener('click', () => input.select());
-        navigator.clipboard.writeText(url)
-          .then(() => { shareOpen.textContent = t('shareCopied'); })
-          .catch(() => { input.select(); shareOpen.disabled = false; });
-      })
-      .catch((error) => { shareOpen.disabled = false; reportBug(error); if (onError) onError(error.message); });
-  });
 
   // "¿Algo raro?": abajo y discreto, como en la app (reports/_form). Guarda un Report con lo que se
   // vio; Michael lo revisa en /admin/busquedas.
@@ -887,9 +864,6 @@ const CSS = `
 .coco-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .coco-link { display: inline-block; margin-top: 10px; color: #9aa4b2; font-size: 12px; }
 .coco-report-open { background: none; border: 0; padding: 0; color: #898d92; font-size: 12px; cursor: pointer; }
-.coco-share-open { background: none; border: 0; padding: 0; color: #898d92; font-size: 12px; cursor: pointer; }
-.coco-share { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-.coco-share-url { width: 100%; box-sizing: border-box; font-size: 12px; padding: 6px 8px; border-radius: 8px; border: 1px solid #2a3440; background: transparent; color: #898d92; }
 .coco-report { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
 .coco-report[hidden] { display: none; }
 .coco-report-note { box-sizing: border-box; width: 100%; background: #12161d; border: 1px solid #2b3140; border-radius: 8px; color: #f2f4f7; font: inherit; font-size: 13px; padding: 6px 8px; resize: vertical; }
