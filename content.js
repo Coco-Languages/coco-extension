@@ -119,10 +119,13 @@ function onSelectionEnd(event) {
     if (!word || word.length > MAX_SELECTION) return clearUI();
 
     const range = field ? null : selection.getRangeAt(0);
+    // lo que tú escribes (un campo, un editor) es tuyo, no de la página: sin dominio, el servidor
+    // nunca lo enseña como ejemplo a otros
+    const typed = field || document.activeElement?.isContentEditable;
     lastSelection = {
       word,
       context: field ? field.context : sentenceAround(range),
-      url: publicOrigin(location.href),
+      url: typed ? null : publicOrigin(location.href),
     };
     showBubble(field ? fieldRect(field.el, event) : range.getBoundingClientRect());
   }, 0);
