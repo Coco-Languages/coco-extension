@@ -152,7 +152,8 @@ $('newsearch').addEventListener('click', () => {
 
 function showResult(data, word, context) {
   $('result').hidden = false;
-  if (!data.partial) collapseForm(true);
+  // desde la primera respuesta parcial: si se plegara al final, todo saltaría hacia arriba
+  collapseForm(true);
   renderResultInto($('result'), data, {
     searchedWord: word,
     noContext: !context,
@@ -189,6 +190,7 @@ function showError(error) {
   const message = error.message || error;
   $('result').hidden = false;
   $('result').innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`;
+  collapseForm(false); // para reintentar, también si ya se veía una parte
   // sesión caducada o inexistente: de vuelta al login en vez de dejar un buscador que no sirve
   if ([t('noSession'), t('sessionExpired')].includes(message)) {
     send('logout').then(() => showView(false));

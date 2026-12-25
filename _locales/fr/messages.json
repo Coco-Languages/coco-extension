@@ -260,8 +260,11 @@
   "nuanceComing": {
     "message": "La nuance arrive…"
   },
-  "moreOptionsComing": {
-    "message": "D'autres options arrivent…"
+  "optionDetailsComing": {
+    "message": "Les détails arrivent…"
+  },
+  "lookingForMore": {
+    "message": "Recherche d'autres options…"
   },
   "here": {
     "message": "Ici"

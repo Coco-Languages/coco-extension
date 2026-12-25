@@ -255,6 +255,13 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   // "Bilingüe", sin pestaña de solo tu idioma (Michael y Paco, 2026-12-17). Igual que terms/show en la app.
   const startView = 'target';
 
+  // en la cabeza en vivo todavía no funciona: aparta su lugar
+  const langToggle = `
+    <div class="coco-langs ${data.partial ? 'coco-pending' : ''}">
+      ${[['target', langNames.target || t('viewTarget')], ['both', t('viewBoth')]]
+        .map(([view, label]) => `<button class="coco-lang-btn ${view === startView ? 'coco-lang-btn--active' : ''}" type="button" data-view="${view}">${escapeHtml(label)}</button>`).join('')}
+    </div>`;
+
   const head = `
     ${headword}
     ${sentenceLine}
@@ -272,11 +279,16 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   // Una respuesta que llega entera (reciclada, acepción reusada) se pinta toda al instante: la pausa de
   // 1 s que tenía se quitó, la velocidad importa más (Michael, 2026-12-25). Igual en la app.
   if (data.partial) {
-    // "¿cómo digo?": las opciones escritas hasta ahora. El matiz solo se anuncia si ya hay un gloss
-    const options = native && (response.translation_options || []).length > 0;
-    const waiting = options ? 'moreOptionsComing' : gloss.translation ? 'nuanceComing' : 'searching';
+    // "¿cómo digo?": las opciones escritas hasta ahora, con el lugar de lo que falta ya apartado (acciones,
+    // idiomas, botones): al llegar la respuesta completa nada se mueve
+    const options = native ? response.translation_options || [] : [];
+    // qué falta, según lo que ya se ve: el detalle de la última opción o quizá otra; con gloss, el matiz
+    const waiting = options.length
+      ? (options[options.length - 1].usage_note_target_lang ? 'lookingForMore' : 'optionDetailsComing')
+      : gloss.translation ? 'nuanceComing' : 'searching';
     body.innerHTML = `${head}
-      ${options ? `<div class="coco-details">${renderDetails(response, startView, {}, true)}</div>` : ''}
+      ${options.length ? `<div class="coco-actions"></div>
+        <div class="coco-details">${langToggle}<div class="coco-details-body">${renderDetails(response, startView, {}, true)}</div></div>` : ''}
       <div class="coco-loading coco-nuance">${t(waiting)}</div>`;
     return;
   }
@@ -296,10 +308,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
     ${capturable ? `<div class="coco-mynote-box">${noteHtml(term.note)}</div>` : ''}
     ${hasDetails(response) || examples.length ? `
       <div class="coco-details">
-        <div class="coco-langs">
-          ${[['target', langNames.target || t('viewTarget')], ['both', t('viewBoth')]]
-            .map(([view, label]) => `<button class="coco-lang-btn ${view === startView ? 'coco-lang-btn--active' : ''}" type="button" data-view="${view}">${escapeHtml(label)}</button>`).join('')}
-        </div>
+        ${langToggle}
         <div class="coco-details-body">${renderDetails(response, startView, term)}</div>
         ${renderExamples(examples)}
       </div>` : ''}
@@ -640,7 +649,7 @@ function hasDetails(response) {
   );
 }
 
-// live: "¿cómo digo?" a medida que se escribe; sin "Ver entrada" (cortaría la búsqueda en curso)
+// live: "¿cómo digo?" a medida que se escribe; los botones llegan al final, con su lugar apartado
 function renderDetails(response, view, term = {}, live = false) {
   if (response.detected_case === 'native_language') {
     // cada opción es su propia fila: su banda, sus advertencias, "+ Carta" (directo al mazo: con
@@ -652,7 +661,7 @@ function renderDetails(response, view, term = {}, live = false) {
       <li>
         <div class="coco-option-head">
           <span class="coco-option-phrase">${escapeHtml(op.target_phrase)}${speakButton(op.target_phrase)}</span>
-          ${!term.id || !op.target_phrase ? '' : inDeck.includes(op.target_phrase)
+          ${live ? `<span class="coco-option-card coco-pending">${t('toDeck')}</span>` : !term.id || !op.target_phrase ? '' : inDeck.includes(op.target_phrase)
             ? `<span class="coco-option-card coco-option-card--done">${t('optionInDeck')}</span>`
             : `<button class="coco-option-card" type="button" data-option-card="${i}">${t('toDeck')}</button>`}
         </div>
@@ -662,7 +671,7 @@ function renderDetails(response, view, term = {}, live = false) {
         ${!op.usage_note_target_lang && !op.usage_note_native_lang ? '' : `<div class="coco-note">${view === 'both'
           ? `${escapeHtml(op.usage_note_target_lang)}<br><span class="coco-muted">${escapeHtml(op.usage_note_native_lang)}</span>`
           : escapeHtml(view === 'native' ? op.usage_note_native_lang : op.usage_note_target_lang)}</div>`}
-        ${live ? '' : `<button class="coco-option-open" type="button" data-option="${i}">${t('openOption')} →</button>`}
+        ${live ? `<span class="coco-option-open coco-pending">${t('openOption')} →</span>` : `<button class="coco-option-open" type="button" data-option="${i}">${t('openOption')} →</button>`}
       </li>`).join('')}</ol>`;
   }
   if (response.detected_case === 'other_language') {
@@ -921,6 +930,7 @@ const CSS = `
 .coco-option-card--done { cursor: default; background: rgba(48, 209, 88, 0.15); color: #30d158; }
 .coco-option-open { all: unset; cursor: pointer; display: inline-block; margin-top: 4px; color: #4f8cff; font-size: 12px; }
 .coco-option-chips { margin-top: 4px; }
+.coco-pending { visibility: hidden; }
 .coco-option-sentence { font-style: italic; color: #aeb6bf; margin-top: 4px; }
 .coco-note { color: #ced4da; font-size: 12px; margin-top: 2px; }
 .coco-mynote-box { margin-top: 10px; }
