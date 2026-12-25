@@ -436,6 +436,88 @@
   "cardAdding": {
     "message": "Añadiendo…"
   },
+  "newCard": {
+    "message": "Nueva carta"
+  },
+  "customCardTitle": {
+    "message": "Tu carta"
+  },
+  "customCardReview": {
+    "message": "Que Coco la revise antes de guardarla"
+  },
+  "customCardSubmit": {
+    "message": "Agregar al mazo"
+  },
+  "customCardCancel": {
+    "message": "Cancelar"
+  },
+  "customCardSuggestTitle": {
+    "message": "Coco sugiere un cambio"
+  },
+  "customCardYours": {
+    "message": "La tuya"
+  },
+  "customCardCocos": {
+    "message": "La de Coco"
+  },
+  "customCardUseYours": {
+    "message": "Usar la mía"
+  },
+  "customCardUseCocos": {
+    "message": "Usar la de Coco"
+  },
+  "customCardFront": {
+    "message": "Frente"
+  },
+  "customCardFrontPlaceholder": {
+    "message": "Lo que vas a ver: en tu idioma, o una pista"
+  },
+  "customCardBack": {
+    "message": "Dorso"
+  },
+  "customCardBackPlaceholder": {
+    "message": "Lo que vas a decir, en el idioma que aprendes"
+  },
+  "customCardHint": {
+    "message": "Pista (opcional)"
+  },
+  "customCardHintPlaceholder": {
+    "message": "Te ayuda si te atoras"
+  },
+  "customCardNote": {
+    "message": "Nota (opcional)"
+  },
+  "customCardNotePlaceholder": {
+    "message": "De dónde salió, cuándo se usa"
+  },
+  "customCardBlank": {
+    "message": "El frente y el dorso no pueden quedar vacíos."
+  },
+  "customCardReviewing": {
+    "message": "Coco la está revisando…"
+  },
+  "customCardAdded": {
+    "message": "Carta añadida a tu mazo: “$front$” → “$back$”",
+    "placeholders": {
+      "front": {
+        "content": "$1"
+      },
+      "back": {
+        "content": "$2"
+      }
+    }
+  },
+  "customCardAddedReviewed": {
+    "message": "Coco la revisó y no encontró nada que cambiar. Carta añadida: “$front$” → “$back$”",
+    "placeholders": {
+      "front": {
+        "content": "$1"
+      },
+      "back": {
+        "content": "$2"
+      }
+    }
+  },
   "looseFit": {
     "message": "⚠️ Puede malinterpretarse"
   }

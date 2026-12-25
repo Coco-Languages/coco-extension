@@ -436,6 +436,88 @@
   "cardAdding": {
     "message": "Ajout…"
   },
+  "newCard": {
+    "message": "Nouvelle carte"
+  },
+  "customCardTitle": {
+    "message": "Ta carte"
+  },
+  "customCardReview": {
+    "message": "Faire vérifier par Coco avant d'enregistrer"
+  },
+  "customCardSubmit": {
+    "message": "Ajouter au paquet"
+  },
+  "customCardCancel": {
+    "message": "Annuler"
+  },
+  "customCardSuggestTitle": {
+    "message": "Coco propose un changement"
+  },
+  "customCardYours": {
+    "message": "La tienne"
+  },
+  "customCardCocos": {
+    "message": "Celle de Coco"
+  },
+  "customCardUseYours": {
+    "message": "Garder la mienne"
+  },
+  "customCardUseCocos": {
+    "message": "Prendre celle de Coco"
+  },
+  "customCardFront": {
+    "message": "Recto"
+  },
+  "customCardFrontPlaceholder": {
+    "message": "Ce que tu verras : dans ta langue, ou un indice"
+  },
+  "customCardBack": {
+    "message": "Verso"
+  },
+  "customCardBackPlaceholder": {
+    "message": "Ce que tu diras, dans la langue que tu apprends"
+  },
+  "customCardHint": {
+    "message": "Indice (facultatif)"
+  },
+  "customCardHintPlaceholder": {
+    "message": "T'aide si tu bloques"
+  },
+  "customCardNote": {
+    "message": "Note (facultative)"
+  },
+  "customCardNotePlaceholder": {
+    "message": "D'où elle vient, quand on l'utilise"
+  },
+  "customCardBlank": {
+    "message": "Le recto et le verso ne peuvent pas être vides."
+  },
+  "customCardReviewing": {
+    "message": "Coco la vérifie…"
+  },
+  "customCardAdded": {
+    "message": "Carte ajoutée à ton paquet : « $front$ » → « $back$ »",
+    "placeholders": {
+      "front": {
+        "content": "$1"
+      },
+      "back": {
+        "content": "$2"
+      }
+    }
+  },
+  "customCardAddedReviewed": {
+    "message": "Coco l'a vérifiée et n'a rien trouvé à changer. Carte ajoutée : « $front$ » → « $back$ »",
+    "placeholders": {
+      "front": {
+        "content": "$1"
+      },
+      "back": {
+        "content": "$2"
+      }
+    }
+  },
   "looseFit": {
     "message": "⚠️ Peut être mal compris"
   }

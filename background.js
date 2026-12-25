@@ -186,6 +186,23 @@ async function createCard({termId, card}) {
   return {...created, card_type: card.card_type};
 }
 
+// Carta propia (el "+" del popup; coco CustomCardsController): frente, dorso, pista y nota.
+// reviewCard = la revisión opcional de Coco (CardReview en el servidor; nunca falla por la IA).
+async function reviewCard({card}) {
+  const id = await roleId();
+  return api('/api/v1/flashcards/review', {method: 'POST', body: {...card, language_role_id: id}});
+}
+
+// review: lo que dijo Coco y cuál elegiste (null si no la pediste), igual que extra["review"] en la app
+async function createCustomCard({card, review}) {
+  const id = await roleId();
+  const extra = {hint: card.hint || undefined, note: card.note || undefined, review: review || undefined};
+  return api('/api/v1/flashcards', {
+    method: 'POST',
+    body: {card_type: 'custom', front: card.front, back: card.back, extra, language_role_id: id},
+  });
+}
+
 // "¿Algo raro?": un Report con la entrada y la nota (opcional).
 async function report({termId, note}) {
   return api('/api/v1/reports', {method: 'POST', body: {captured_term_id: termId, note}});
@@ -257,7 +274,7 @@ self.addEventListener('unhandledrejection', (event) => {
   reportError({message: reason.message || String(event.reason), stack: reason.stack, context: 'background'});
 });
 
-const HANDLERS = {reportError, search, searchTiming, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, cardCandidates, createCard, updateCard, deleteCard, report, login, logout, languages, setLanguage, config: () => config()};
+const HANDLERS = {reportError, search, searchTiming, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, cardCandidates, createCard, reviewCard, createCustomCard, updateCard, deleteCard, report, login, logout, languages, setLanguage, config: () => config()};
 
 // searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
 chrome.runtime.onConnect.addListener((port) => {
