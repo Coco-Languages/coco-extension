@@ -260,6 +260,15 @@
   "nuanceComing": {
     "message": "Llega el matiz…"
   },
+  "optionDetailsComing": {
+    "message": "Llegan los detalles…"
+  },
+  "lookingForMore": {
+    "message": "Buscando otras opciones…"
+  },
+  "here": {
+    "message": "Aquí"
+  },
   "noContext": {
     "message": "Sin oración no se sabe qué sentido buscas: puede que no sea este. Para otro, búscalo con la oración donde lo viste."
   },
