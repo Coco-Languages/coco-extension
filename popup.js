@@ -65,6 +65,8 @@ $('password').addEventListener('keydown', (event) => {
 $('logout').addEventListener('click', () => {
   send('logout').then(() => {
     closeCardForm();
+    currentSearch = inFlight = null;
+    $('search').disabled = false;
     $('result').hidden = true;
     collapseForm(false);
     showView(false);
@@ -80,7 +82,11 @@ function setMode(next) {
   $('context-label').textContent = MODES[mode].context;
 }
 
-document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
+document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', () => {
+  autoFold = false;
+  setMode(tab.dataset.mode);
+}));
+$('search-form').addEventListener('input', () => (autoFold = false));
 
 // Enter en el contexto busca; Shift+Enter hace salto de línea.
 $('context').addEventListener('keydown', (event) => {
@@ -93,6 +99,8 @@ $('context').addEventListener('keydown', (event) => {
 // La búsqueda que espera a la IA. Enter otra vez con la misma (Paco, 24/11: Enter en la oración
 // mientras buscaba) no la repite: avisa. Otra búsqueda distinta sí reemplaza a la anterior.
 let inFlight = null;
+// La última que se envió: lo que llegue tarde de una anterior ya no se pinta ni se mide.
+let currentSearch = null;
 
 $('search-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -108,13 +116,17 @@ $('search-form').addEventListener('submit', (event) => {
   // sin URL: lo que se busca aquí no viene de una página. remember: el service worker la guarda
   // como la última búsqueda (restoreLastSearch).
   const context = $('context').value.trim();
-  const show = (data) => showResult(data, word, context);
+  const search = (currentSearch = {});
+  const onScreen = () => currentSearch === search;
+  const show = (data) => onScreen() && showResult(data, word, context);
   inFlight = key;
-  searchStreaming({word, context, mode, remember: true}, show)
+  autoFold = true;
+  searchStreaming({word, context, mode, remember: true}, show, onScreen)
     .then(show)
-    .catch(showError)
+    .catch((error) => (onScreen() ? showError(error) : reportBug(error)))
     .finally(() => {
-      if (inFlight === key) inFlight = null;
+      if (!onScreen()) return;
+      inFlight = null;
       $('search').disabled = false;
     });
 });
@@ -140,6 +152,11 @@ function showSearching() {
 // Con una respuesta en pantalla el buscador se pliega en una lupa en la cabecera: se ve la
 // respuesta, no el formulario y la respuesta a la vez. En la app es una barra (terms/show); en un
 // popup de 340 px la barra pesaba más que la respuesta (Michael, 4/11). Tocar la lupa lo abre.
+//
+// Se pliega solo una vez por búsqueda, con la primera respuesta parcial (al final, todo saltaría hacia
+// arriba). Si ya estás escribiendo otra, o lo reabriste con la lupa, se queda abierto (autoFold).
+let autoFold = false;
+
 function collapseForm(collapsed) {
   $('search-form').hidden = collapsed;
   $('newsearch').hidden = !collapsed;
@@ -153,7 +170,8 @@ $('newsearch').addEventListener('click', () => {
 
 function showResult(data, word, context) {
   $('result').hidden = false;
-  if (!data.partial) collapseForm(true);
+  if (autoFold) collapseForm(true);
+  autoFold = false;
   renderResultInto($('result'), data, {
     searchedWord: word,
     noContext: !context,
@@ -190,6 +208,7 @@ function showError(error) {
   const message = error.message || error;
   $('result').hidden = false;
   $('result').innerHTML = `<div class="coco-error">${escapeHtml(message)}</div>`;
+  collapseForm(false); // para reintentar, también si ya se veía una parte
   // sesión caducada o inexistente: de vuelta al login en vez de dejar un buscador que no sirve
   if ([t('noSession'), t('sessionExpired')].includes(message)) {
     send('logout').then(() => showView(false));
@@ -213,6 +232,7 @@ function restoreLastSearch() {
     $('context').value = last.context || '';
     setMode(last.mode);
     $('word').select(); // escribir encima empieza otra búsqueda
+    autoFold = true;
     if (last.data && last.data.error) return showError(last.data.error);
     if (last.data) return showResult(last.data, last.word, last.context);
 

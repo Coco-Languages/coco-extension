@@ -49,6 +49,11 @@ async function roleId() {
   return languageRoleId || null;
 }
 
+// Cuánto tardó en verse la respuesta (searchStreaming). Un servidor viejo contesta 404 y no pasa nada.
+function searchTiming(timing) {
+  return api('/api/v1/ai_dictionary/timing', {method: 'POST', body: timing});
+}
+
 // Los idiomas que el usuario estudia, para el selector del popover.
 function languages() {
   return api('/api/v1/my_languages');
@@ -269,7 +274,7 @@ self.addEventListener('unhandledrejection', (event) => {
   reportError({message: reason.message || String(event.reason), stack: reason.stack, context: 'background'});
 });
 
-const HANDLERS = {reportError, search, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, cardCandidates, createCard, reviewCard, createCustomCard, updateCard, deleteCard, report, login, logout, languages, setLanguage, config: () => config()};
+const HANDLERS = {reportError, search, searchTiming, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, cardCandidates, createCard, reviewCard, createCustomCard, updateCard, deleteCard, report, login, logout, languages, setLanguage, config: () => config()};
 
 // searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
 chrome.runtime.onConnect.addListener((port) => {
