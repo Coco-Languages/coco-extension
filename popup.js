@@ -19,7 +19,7 @@ let mode = 'meaning';
 
 // El CSS del resultado vive en render.js (el popover lo mete en su Shadow DOM; aquí, en el head).
 const style = document.createElement('style');
-style.textContent = CSS;
+style.textContent = fontFaceCss((path) => path) + CSS;
 document.head.appendChild(style);
 
 function status(id, message, kind) {

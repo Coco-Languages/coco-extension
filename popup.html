@@ -5,9 +5,9 @@
     <title>Coco Capture</title>
     <style>
       body {
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        background: #1d2129;
-        color: #f2f4f7;
+        font-family: var(--font-sans);
+        background: var(--bg);
+        color: var(--ink);
         margin: 0;
         padding: 16px;
         width: 340px;
@@ -15,40 +15,40 @@
         line-height: 1.45;
       }
       .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-      h1 { font-size: 15px; margin: 0; }
-      label { display: block; font-size: 12px; color: #9aa4b2; margin: 10px 0 4px; }
+      h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: .04em; }
+      label { display: block; font-size: 12px; color: var(--ink-muted); margin: 10px 0 4px; }
       input, textarea {
-        width: 100%; box-sizing: border-box; background: #12161d; color: #f2f4f7;
-        border: 1px solid #2b3140; border-radius: 8px; padding: 8px; font: inherit; font-size: 13px;
+        width: 100%; box-sizing: border-box; background: var(--surface-1); color: var(--ink);
+        border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px; font: inherit; font-size: 13px;
       }
       textarea { resize: vertical; min-height: 54px; }
       /* botones propios del formulario; los del resultado (.coco-btn…) vienen de render.js */
       .form-btn {
-        margin-top: 12px; width: 100%; background: #12b886; color: #08130f; border: 0;
-        border-radius: 8px; padding: 9px; font-size: 13px; font-weight: 700; cursor: pointer;
+        margin-top: 12px; width: 100%; background: var(--green); color: var(--on-green); border: 0;
+        border-radius: var(--radius-md); padding: 11px; font-size: 15px; font-weight: 600; cursor: pointer;
       }
       .form-btn:disabled { opacity: .6; cursor: default; }
-      .search-notice { margin-top: 8px; font-size: 12px; color: #9aa4b2; text-align: center; }
-      .form-btn--secondary { background: #2b3140; color: #f2f4f7; }
+      .search-notice { margin-top: 8px; font-size: 12px; color: var(--ink-muted); text-align: center; }
+      .form-btn--secondary { background: var(--surface-2); color: var(--ink); }
       .status { margin-top: 10px; font-size: 12px; min-height: 16px; }
-      .ok { color: #12b886; }
-      .error { color: #ffa8a8; }
-      .tabs { display: inline-flex; gap: 2px; background: #12161d; border-radius: 999px; padding: 2px; }
-      .tab { background: none; border: 0; color: #9aa4b2; border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
-      .tab--active { background: #2b3140; color: #f2f4f7; }
-      .result { margin-top: 14px; border-top: 1px solid #2b3140; padding-top: 12px; }
+      .ok { color: var(--green); }
+      .error { color: var(--coral-text); }
+      .tabs { display: inline-flex; gap: 2px; background: var(--surface-1); border-radius: 999px; padding: 2px; }
+      .tab { background: none; border: 0; color: var(--ink-muted); border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+      .tab--active { background: var(--ink); color: var(--ink-inverse); }
+      .result { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
       .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 12px; }
-      .link-btn { background: none; border: 0; padding: 0; color: #9aa4b2; font-size: 12px; cursor: pointer; text-decoration: none; }
-      .link-btn:hover { color: #f2f4f7; }
+      .link-btn { background: none; border: 0; padding: 0; color: var(--ink-muted); font-size: 12px; cursor: pointer; text-decoration: none; }
+      .link-btn:hover { color: var(--ink); }
       details { margin-top: 14px; }
-      summary { font-size: 12px; color: #9aa4b2; cursor: pointer; }
+      summary { font-size: 12px; color: var(--ink-muted); cursor: pointer; }
       /* con una respuesta en pantalla, el buscador se pliega en una lupa en la cabecera */
       .head-actions { display: flex; align-items: center; gap: 6px; }
       .newsearch-btn {
-        background: #2b3140; border: 0; border-radius: 999px; width: 30px; height: 30px; cursor: pointer;
+        background: var(--surface-2); border: 0; border-radius: 999px; width: 30px; height: 30px; cursor: pointer;
         font-size: 14px; line-height: 30px; padding: 0;
       }
-      .newsearch-btn:hover { background: #3a4152; }
+      .newsearch-btn:hover { background: var(--surface-3); }
       #search-form[hidden] + .result { border-top: 0; margin-top: 0; padding-top: 0; }
       [hidden] { display: none !important; }
     </style>

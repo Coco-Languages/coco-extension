@@ -9,7 +9,7 @@ for f in background.js content.js render.js popup.js; do node --check "$f"; done
 version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' manifest.json)
 zip_path="../coco-capture-$version.zip"
 rm -f "$zip_path"
-zip -qr -X "$zip_path" manifest.json background.js content.js render.js popup.js popup.html _locales -x '*.DS_Store'
+zip -qr -X "$zip_path" manifest.json background.js content.js render.js popup.js popup.html _locales fonts -x '*.DS_Store'
 
 echo "Ready: $(cd .. && pwd)/coco-capture-$version.zip"
 echo "Next: upload it in the Chrome Web Store dashboard (Package → Upload new package)."
