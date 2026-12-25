@@ -260,6 +260,12 @@
   "nuanceComing": {
     "message": "The nuance is on its way…"
   },
+  "moreOptionsComing": {
+    "message": "More options on the way…"
+  },
+  "here": {
+    "message": "Here"
+  },
   "noContext": {
     "message": "Without a sentence there's no telling which sense you mean: it may not be this one. For another, search with the sentence where you saw it."
   },
