@@ -55,7 +55,9 @@ function verdictLabel(rec) {
 //
 // También mide cuánto tarda en verse algo útil y la respuesta entera (AiResponse#record_client_timing en
 // la app): dos cuadros después de pintar. Con la pestaña oculta no hay cuadros: esa medida se descarta.
-function searchStreaming(payload, onHead) {
+// onScreen() dice si esta búsqueda sigue a la vista: si se cerró la burbuja o la reemplazó otra, nadie
+// vio la respuesta y tampoco se mide.
+function searchStreaming(payload, onHead, onScreen) {
   const start = performance.now();
   const painted = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() =>
     done(Number(((performance.now() - start) / 1000).toFixed(2))))));
@@ -68,7 +70,7 @@ function searchStreaming(payload, onHead) {
     if (useful(data)) first = first || painted();
     if (data.partial || !data.response_id) return;
     const timing = {first_useful: await first, complete: await painted()};
-    if (!hidden) send('searchTiming', {response_id: data.response_id, surface: ERROR_CONTEXT, ...timing}).catch(() => {});
+    if (!hidden && onScreen()) send('searchTiming', {response_id: data.response_id, surface: ERROR_CONTEXT, ...timing}).catch(() => {});
   };
   return new Promise((resolve, reject) => {
     const port = chrome.runtime.connect({name: 'search'});
