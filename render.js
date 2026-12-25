@@ -51,14 +51,38 @@ function verdictLabel(rec) {
 
 // La búsqueda en dos tiempos: onHead(cabeza) en cuanto el servidor la tiene (gloss, banda), y la
 // promesa se resuelve con la respuesta completa (la misma forma que send('search')). Va por un
-// puerto y no por sendMessage porque llegan dos mensajes.
-function searchStreaming(payload, onHead) {
+// puerto y no por sendMessage porque llegan dos mensajes. En "¿cómo digo?" onHead se llama con cada opción.
+//
+// También mide cuánto tarda en verse algo útil y la respuesta entera (AiResponse#record_client_timing en
+// la app): dos cuadros después de pintar. Con la pestaña oculta no hay cuadros: esa medida se descarta.
+// onScreen() dice si esta búsqueda sigue a la vista: si se cerró la burbuja o la reemplazó otra, nadie
+// vio la respuesta y tampoco se mide.
+function searchStreaming(payload, onHead, onScreen) {
+  const start = performance.now();
+  const painted = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() =>
+    done(Number(((performance.now() - start) / 1000).toFixed(2))))));
+  let first = null;
+  const useful = ({response = {}, seen}) => Boolean((response.short_gloss || {}).translation ||
+    (response.translation_options || []).length || (seen && seen.here));
+  let hidden = document.hidden;
+  document.addEventListener('visibilitychange', () => { hidden = true; }, {once: true});
+  const measure = async (data) => {
+    if (useful(data)) first = first || painted();
+    if (data.partial || !data.response_id) return;
+    const timing = {first_useful: await first, complete: await painted()};
+    if (!hidden && onScreen()) send('searchTiming', {response_id: data.response_id, surface: ERROR_CONTEXT, ...timing}).catch(() => {});
+  };
   return new Promise((resolve, reject) => {
     const port = chrome.runtime.connect({name: 'search'});
     port.onMessage.addListener((msg) => {
-      if (msg.head) return onHead({...msg.head, partial: true});
+      if (msg.head) {
+        const head = {...msg.head, partial: true};
+        onHead(head);
+        measure(head);
+        return;
+      }
       port.disconnect();
-      if (msg.ok) resolve(msg.data);
+      if (msg.ok) { resolve(msg.data); measure(msg.data); } // quien llama pinta enseguida, antes del siguiente cuadro
       else reject(new Error(msg.error || t('genericError')));
     });
     port.onDisconnect.addListener(() => reject(new Error(t('genericError'))));
@@ -111,7 +135,8 @@ function send(type, payload) {
 //   onChange(data, termId): la entrada termId cambió (lista, mazo, nota, otro sentido): se recuerda
 //   onError(message)
 //   data.partial: es solo la cabeza de una búsqueda en dos tiempos (searchStreaming): gloss, etiquetas
-//   y banda, sin botones; el resto llega con la respuesta completa
+//   y banda, sin botones; el resto llega con la respuesta completa. En "¿cómo digo?" llega con las
+//   opciones escritas hasta ahora, y otra vez con cada una
 // onSearch(word, context): abre una opción de "¿cómo digo?" como búsqueda normal (la pinta quien llama).
 // lo buscado sin signos en los extremos: espejo de CaptureSearch.normalized_term en la app
 function normalizedTerm(text) {
@@ -143,10 +168,19 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   const form = term.form || String(searchedWord || '').trim();
   // y lo que quiere decir esa forma aquí: "ir (fui · I went)"; el gloss es del lema
   const formTranslation = term.form ? term.form_translation : response.form_translation;
-  const formText = formTranslation ? `${form} · ${formTranslation}` : form;
+  // seen (TermSummary.seen en la app): una palabra va entre paréntesis (form); una frase, en su propia
+  // línea con su traducción (here): "had his car stolen / le robaron el coche". Un servidor viejo no lo
+  // manda: ahí, como antes
+  const seen = data.seen || {form: differs && !response.analyzed_unit ? form : null, form_translation: formTranslation};
+  const formText = seen.form_translation ? `${seen.form} · ${seen.form_translation}` : seen.form;
+  const here = seen.here ? `<div class="coco-here">
+      <div class="coco-label">${t('here')}</div>
+      ${seen.here.text ? `<div class="coco-here-text">${escapeHtml(seen.here.text)}</div>` : ''}
+      <div class="coco-here-translation">${escapeHtml(seen.here.translation)}</div>
+    </div>` : '';
   // la palabra va siempre arriba, como en la app; la forma entre paréntesis solo si difiere
   const headword = term.term
-    ? `<div class="coco-headword">${escapeHtml(term.term)}${differs && !response.analyzed_unit
+    ? `<div class="coco-headword">${escapeHtml(term.term)}${seen.form
       ? ` <span class="coco-headword-form">(${escapeHtml(formText)})</span>` : ''}${
       response.detected_case === 'native_language' ? '' : speakButton(term.term)}</div>`
     : '';
@@ -155,7 +189,9 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   // salía "Se analiza threads" buscando "threads" (Michael, 2026-11-06)
   const searched = normalizedTerm(searchedWord);
   const analyzed = String(response.analyzed_unit || '').trim();
-  const unit = searched && analyzed && searched.toLowerCase() !== analyzed.toLowerCase()
+  // si la línea de arriba ya enseña lo buscado dentro de su frase, no se repite
+  const shown = Boolean(seen.here && seen.here.text && seen.here.text.toLowerCase().includes(searched.toLowerCase()));
+  const unit = searched && analyzed && !shown && searched.toLowerCase() !== analyzed.toLowerCase()
     ? `<div class="coco-notice">${t('analyzing', `<b>${escapeHtml(term.term)}</b>`)}</div>` : '';
   // Sin oración la IA da el sentido más común (o cae en tu entrada de antes): puede no ser el buscado.
   // Espejo de app/views/dictionary/_no_context_note.html.erb en Coco-Languages/coco.
@@ -221,11 +257,19 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   // "Bilingüe", sin pestaña de solo tu idioma (Michael y Paco, 2026-12-17). Igual que terms/show en la app.
   const startView = 'target';
 
+  // en la cabeza en vivo todavía no funciona: aparta su lugar
+  const langToggle = `
+    <div class="coco-langs ${data.partial ? 'coco-pending' : ''}">
+      ${[['target', langNames.target || t('viewTarget')], ['both', t('viewBoth')]]
+        .map(([view, label]) => `<button class="coco-lang-btn ${view === startView ? 'coco-lang-btn--active' : ''}" type="button" data-view="${view}">${escapeHtml(label)}</button>`).join('')}
+    </div>`;
+
   const head = `
     ${headword}
     ${sentenceLine}
     ${unit}
     ${noContextNote}
+    ${here}
     <div class="coco-gloss">
       ${native ? '' : `<div class="coco-translation">${escapeHtml(gloss.translation || term.translation || '')}</div>
       ${gloss.disambiguator ? `<div class="coco-disambiguator">${escapeHtml(gloss.disambiguator)}</div>` : ''}`}
@@ -234,19 +278,25 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
     ${levelChip || verdictChip || noBandChip ? `<div class="coco-chips">${levelChip}${noBandChip}${verdictChip}</div>` : ''}
     ${reason}`;
 
-  // La respuesta llegó entera (acepción reusada: sin cabeza antes, todavía se ve "Buscando…"): la cabeza
-  // va al instante y el resto entra un momento después, para que igual se lea en capas. Igual que
-  // .aidict-result--layered en la app.
-  const layered = !data.partial && Boolean(body.querySelector('.coco-loading:not(.coco-nuance)'));
-
+  // Una respuesta que llega entera (reciclada, acepción reusada) se pinta toda al instante: la pausa de
+  // 1 s que tenía se quitó, la velocidad importa más (Michael, 2026-12-25). Igual en la app.
   if (data.partial) {
-    body.innerHTML = `${head}<div class="coco-loading coco-nuance">${t('nuanceComing')}</div>`;
+    // "¿cómo digo?": las opciones escritas hasta ahora, con el lugar de lo que falta ya apartado (acciones,
+    // idiomas, botones): al llegar la respuesta completa nada se mueve
+    const options = native ? response.translation_options || [] : [];
+    // qué falta, según lo que ya se ve: el detalle de la última opción o quizá otra; con gloss, el matiz
+    const waiting = options.length
+      ? (options[options.length - 1].usage_note_target_lang ? 'lookingForMore' : 'optionDetailsComing')
+      : gloss.translation ? 'nuanceComing' : 'searching';
+    body.innerHTML = `${head}
+      ${options.length ? `<div class="coco-actions"></div>
+        <div class="coco-details">${langToggle}<div class="coco-details-body">${renderDetails(response, startView, {}, true)}</div></div>` : ''}
+      <div class="coco-loading coco-nuance">${t(waiting)}</div>`;
     return;
   }
 
   body.innerHTML = `
     ${head}
-    ${layered ? `<div class="coco-loading coco-nuance coco-layered-wait">${t('nuanceComing')}</div>` : ''}
     ${sense && sense.only_sense ? `<div class="coco-notice">${t('onlySense')}</div>` : ''}
     ${sense && sense.rejectable ? `<button class="coco-other-sense" type="button">${t('otherSense')}</button>` : ''}
     <div class="coco-actions">
@@ -260,10 +310,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
     ${capturable ? `<div class="coco-mynote-box">${noteHtml(term.note)}</div>` : ''}
     ${hasDetails(response) || examples.length ? `
       <div class="coco-details">
-        <div class="coco-langs">
-          ${[['target', langNames.target || t('viewTarget')], ['both', t('viewBoth')]]
-            .map(([view, label]) => `<button class="coco-lang-btn ${view === startView ? 'coco-lang-btn--active' : ''}" type="button" data-view="${view}">${escapeHtml(label)}</button>`).join('')}
-        </div>
+        ${langToggle}
         <div class="coco-details-body">${renderDetails(response, startView, term)}</div>
         ${renderExamples(examples)}
       </div>` : ''}
@@ -289,9 +336,6 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   }
 
   wireCardEdit(body);
-  body.classList.toggle('coco-layered', layered);
-  // "Llega el matiz…" mientras dura la pausa, como en el flujo en dos tiempos
-  if (layered) setTimeout(() => body.querySelector('.coco-layered-wait')?.remove(), 1000);
 
   // "¿Cómo digo?": "+ Carta" abre las cartas de esa opción (con tu oración / solo la frase) y eliges
   // una antes de crearla (Michael, 12/11; sin IA, FlashcardCandidates); "Ver entrada" la abre como
@@ -608,7 +652,8 @@ function hasDetails(response) {
   );
 }
 
-function renderDetails(response, view, term = {}) {
+// live: "¿cómo digo?" a medida que se escribe; los botones llegan al final, con su lugar apartado
+function renderDetails(response, view, term = {}, live = false) {
   if (response.detected_case === 'native_language') {
     // cada opción es su propia fila: su banda, sus advertencias, "+ Carta" (directo al mazo: con
     // oración, tu oración al frente y la misma en meta al dorso) y, más abajo y discreto, "Ver entrada"
@@ -619,17 +664,17 @@ function renderDetails(response, view, term = {}) {
       <li>
         <div class="coco-option-head">
           <span class="coco-option-phrase">${escapeHtml(op.target_phrase)}${speakButton(op.target_phrase)}</span>
-          ${!term.id || !op.target_phrase ? '' : inDeck.includes(op.target_phrase)
+          ${live ? `<span class="coco-option-card coco-pending">${t('toDeck')}</span>` : !term.id || !op.target_phrase ? '' : inDeck.includes(op.target_phrase)
             ? `<span class="coco-option-card coco-option-card--done">${t('optionInDeck')}</span>`
             : `<button class="coco-option-card" type="button" data-option-card="${i}">${t('toDeck')}</button>`}
         </div>
-        <div class="coco-muted">${escapeHtml(op.native_translation)}</div>
+        <div class="coco-muted">${escapeHtml(op.native_translation || '')}</div>
         ${optionChips(op)}
         ${op.sentence_in_target ? `<div class="coco-option-sentence">“${escapeHtml(op.sentence_in_target)}”${speakButton(op.sentence_in_target)}</div>` : ''}
-        <div class="coco-note">${view === 'both'
+        ${!op.usage_note_target_lang && !op.usage_note_native_lang ? '' : `<div class="coco-note">${view === 'both'
           ? `${escapeHtml(op.usage_note_target_lang)}<br><span class="coco-muted">${escapeHtml(op.usage_note_native_lang)}</span>`
-          : escapeHtml(view === 'native' ? op.usage_note_native_lang : op.usage_note_target_lang)}</div>
-        <button class="coco-option-open" type="button" data-option="${i}">${t('openOption')} →</button>
+          : escapeHtml(view === 'native' ? op.usage_note_native_lang : op.usage_note_target_lang)}</div>`}
+        ${live ? `<span class="coco-option-open coco-pending">${t('openOption')} →</span>` : `<button class="coco-option-open" type="button" data-option="${i}">${t('openOption')} →</button>`}
       </li>`).join('')}</ol>`;
   }
   if (response.detected_case === 'other_language') {
@@ -786,12 +831,11 @@ const CSS = `
 /* "Buscando…" y "Llega el matiz…" laten igual (como el botón de buscar en la app) */
 .coco-loading { animation: coco-pulse 1.2s ease-in-out infinite; }
 .coco-nuance { margin-top: 8px; }
-/* respuesta entera de una vez: la cabeza al instante, lo demás 1 s después con un fundido de 0,4 s
-   (1,4 s en total, como la app; Michael, 2026-11-04) */
-.coco-layered > :not(.coco-headword, .coco-notice, .coco-gloss, .coco-chips, .coco-reason, .coco-layered-wait) {
-  animation: coco-fill-in .4s ease-out 1s both;
-}
-@keyframes coco-fill-in { from { opacity: 0; transform: translateY(4px); } }
+/* la frase tal como está en la oración, con su traducción (.aidict-here en la app) */
+.coco-here { margin: 8px 0 10px; padding-left: 10px; border-left: 2px solid #3a4254; }
+.coco-here .coco-label { margin: 0 0 2px; }
+.coco-here-text { color: #c9d1db; }
+.coco-here-translation { font-weight: 600; font-size: 16px; line-height: 1.3; }
 @keyframes coco-pulse { 50% { opacity: 0.4; } }
 .coco-error { color: #ffa8a8; }
 .coco-notice { font-size: 12px; color: #9aa4b2; margin-bottom: 6px; }
@@ -889,6 +933,7 @@ const CSS = `
 .coco-option-card--done { cursor: default; background: rgba(48, 209, 88, 0.15); color: #30d158; }
 .coco-option-open { all: unset; cursor: pointer; display: inline-block; margin-top: 4px; color: #4f8cff; font-size: 12px; }
 .coco-option-chips { margin-top: 4px; }
+.coco-pending { visibility: hidden; }
 .coco-option-sentence { font-style: italic; color: #aeb6bf; margin-top: 4px; }
 .coco-note { color: #ced4da; font-size: 12px; margin-top: 2px; }
 .coco-mynote-box { margin-top: 10px; }

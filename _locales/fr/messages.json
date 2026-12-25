@@ -260,6 +260,15 @@
   "nuanceComing": {
     "message": "La nuance arrive…"
   },
+  "optionDetailsComing": {
+    "message": "Les détails arrivent…"
+  },
+  "lookingForMore": {
+    "message": "Recherche d'autres options…"
+  },
+  "here": {
+    "message": "Ici"
+  },
   "noContext": {
     "message": "Sans phrase, impossible de savoir quel sens tu cherches : ce n'est peut-être pas celui-ci. Pour un autre, cherche avec la phrase où tu l'as vu."
   },

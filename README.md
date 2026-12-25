@@ -46,9 +46,10 @@ y recarga la pestaña donde estés probando.
 
 | Acción | Endpoint |
 |---|---|
-| Buscar | `POST /api/v1/ai_dictionary/search_stream` (NDJSON: primero la cabeza con el gloss y la banda, luego la respuesta completa; manda `context_url`: solo el dominio de la página, nada si es un sitio privado o si lo escribiste tú en un campo, `publicOrigin` en `content.js`). Si el servidor no la tiene (404), `POST /api/v1/ai_dictionary/search` |
+| Buscar | `POST /api/v1/ai_dictionary/search_stream` (NDJSON: primero la cabeza con el gloss y la banda, en «¿cómo digo?» con cada opción exact en cuanto se escribe, luego la respuesta completa; manda `context_url`: solo el dominio de la página, nada si es un sitio privado o si lo escribiste tú en un campo, `publicOrigin` en `content.js`). Si el servidor no la tiene (404), `POST /api/v1/ai_dictionary/search` |
 | A mi lista | `PUT /api/v1/captured_terms/:id/add_to_list` |
 | Tu nota (sale en el dorso de sus cartas) | `PUT /api/v1/captured_terms/:id/note` (solo la app nueva) |
+| Cuánto tardó en verse la respuesta | `POST /api/v1/ai_dictionary/timing` (`response_id`, `first_useful` y `complete` en segundos, `surface` popover/popup; queda en `ai_responses.meta`). Lo mide `searchStreaming` (`render.js`). Un servidor viejo contesta 404 y no pasa nada |
 | ¿No es este sentido? | `POST /api/v1/captured_terms/:id/other_sense?response_id=` (la respuesta que se ve; solo la app nueva, `Coco-Languages/coco`) |
 | Al mazo | `GET /api/v1/captured_terms/:id/flashcard_candidates?response_id=` (la respuesta que se ve) + `POST /api/v1/flashcards` (con el `response_id` de la candidata: la carta guarda la oración de esa búsqueda) |
 | Editar / borrar la carta recién creada | `PUT /api/v1/flashcards/:id` (front, back) · `DELETE /api/v1/flashcards/:id` |
