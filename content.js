@@ -200,10 +200,15 @@ function openPopover(rect) {
 
 function runSearch(popover) {
   popover.querySelector('.coco-body').innerHTML = `<div class="coco-loading">${t('searching')}</div>`;
+  // cerrada la burbuja, o reemplazada por otra búsqueda (otro idioma, una opción), lo que llegue tarde
+  // ya no se pinta ni se mide
+  const search = (popover.currentSearch = {});
+  const onScreen = () => popover.isConnected && popover.currentSearch === search;
+  const show = (data) => onScreen() && renderResult(popover, data);
   // remember: también queda como la última búsqueda del popup del ícono
-  searchStreaming({...lastSelection, remember: true}, (head) => renderResult(popover, head))
-    .then((data) => renderResult(popover, data))
-    .catch((error) => { reportBug(error); renderError(popover, error.message); });
+  searchStreaming({...lastSelection, remember: true}, show, onScreen)
+    .then(show)
+    .catch((error) => { reportBug(error); if (onScreen()) renderError(popover, error.message); });
 }
 
 // Selector de idioma, al estilo del "Guardar en tablero" de Pinterest. Solo aparece si el usuario
