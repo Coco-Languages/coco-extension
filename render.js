@@ -387,7 +387,8 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
     otherSense.addEventListener('click', () => {
       otherSense.disabled = true;
       otherSense.textContent = t('searchingOtherSense');
-      send('otherSense', {termId: term.id})
+      // la respuesta que se ve, no la última de la entrada (revisión de Michael a coco#90)
+      send('otherSense', {termId: term.id, responseId: data.response_id})
         .then((fresh) => {
           renderResultInto(body, fresh, {searchedWord, noContext, yourSentence, onSaved, onChange, onError, onSearch});
           if (onChange) onChange(fresh, term.id);
