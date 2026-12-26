@@ -23,7 +23,7 @@ y recarga la pestaña donde estés probando.
 ## Cómo funciona
 
 - `content.js` — detecta la selección (con el ratón o con Shift + flechas, también dentro de
-  campos de texto), extrae la oración de contexto y pinta la UI dentro de un Shadow DOM (el CSS de
+  campos de texto), extrae la oración de contexto (del párrafo entero, aunque la palabra sea un enlace o esté en negrita; nada de los párrafos vecinos, ni lo oculto, ni campos o editores: `bin/test`) y pinta la UI dentro de un Shadow DOM (el CSS de
   la página no la toca). No corre en `chrome://`, la Chrome Web Store, el visor de PDF, dentro de
   iframes, ni en páginas que pintan el texto en canvas (Google Docs); tampoco en pestañas abiertas
   antes de instalar o actualizar la extensión (hay que recargarlas). Más de 120 caracteres es un
