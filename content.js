@@ -97,6 +97,12 @@ function keepsLineBreaks(node) {
 // Lo que no es texto de la oración: campos y botones, y las notas al pie de Wikipedia ("[1]").
 const NOT_PROSE = 'script, style, noscript, template, textarea, select, button, svg, sup.reference, rt, rp';
 
+// content-visibility no hace nada en un elemento `inline` a secas (su texto se ve): solo cuenta en los demás.
+function isHidden(style) {
+  return style.display === 'none' || style.visibility !== 'visible' || Number(style.opacity) === 0
+    || (style.contentVisibility === 'hidden' && !/^(inline|contents)$/.test(style.display));
+}
+
 // El texto de `el`, nodo por nodo, como se lee en la página: sin lo oculto ni lo que no se puede seleccionar.
 // Un salto de línea o un bloque metido adentro corta la oración.
 function readText(el, add) {
@@ -105,7 +111,7 @@ function readText(el, add) {
     if (child.nodeType !== Node.ELEMENT_NODE) continue;
     if (child.tagName === 'BR') { add('\n'); continue; }
     const style = getComputedStyle(child);
-    if (child.matches(NOT_PROSE) || style.display === 'none' || style.visibility !== 'visible' || style.userSelect === 'none') continue;
+    if (child.matches(NOT_PROSE) || isHidden(style) || style.userSelect === 'none') continue;
     if (/^(absolute|fixed)$/.test(style.position)) continue; // flota encima (un globo de ayuda): no es parte de la línea
     if (!isInline(child) || child.isContentEditable !== el.isContentEditable) { add('\n'); continue; }
     readText(child, add);
