@@ -236,6 +236,7 @@ function renderResult(popover, data) {
       // al mazo: espera mientras tengas el ratón encima (para tocar "Editar" en la carta creada) y
       // no se cierra mientras la editas; luego se cierra solo como siempre
       const closeLater = (ms) => setTimeout(() => {
+        if (!popover.isConnected) return; // ya la cerraste: lo que haya en pantalla es otra búsqueda
         if (root.querySelector('.coco-card-preview--editing')) return; // la cierras con ×
         if (action !== 'list' && root.querySelector('.coco-popover:hover')) return closeLater(1500);
         clearUI();
