@@ -194,9 +194,10 @@ async function createCard({termId, card}) {
   return {...created, card_type: card.card_type};
 }
 
-// "¿Algo raro?": un Report con la entrada y la nota (opcional).
-async function report({termId, note}) {
-  return api('/api/v1/reports', {method: 'POST', body: {captured_term_id: termId, note}});
+// "¿Algo raro?": un Report con la entrada, la nota (opcional) y la respuesta que se ve, que puede no ser
+// la última de la entrada. Un Coco de antes la ignora y guarda la última.
+async function report({termId, responseId, note}) {
+  return api('/api/v1/reports', {method: 'POST', body: {captured_term_id: termId, response_id: responseId, note}});
 }
 
 async function login({email, password}) {

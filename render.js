@@ -374,10 +374,11 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
     });
   }
 
-  // abre ESTA entrada en la webapp (antes llevaba a la lista, donde no está si no la agregaste)
+  // abre ESTA entrada en la webapp (antes llevaba a la lista, donde no está si no la agregaste), en la
+  // búsqueda que se ve: la entrada puede tener otras, con otra oración
   send('config').then(({webBase}) => {
     const link = body.querySelector('.coco-link');
-    if (link) link.href = `${webBase}/terminos/${term.id}`;
+    if (link) link.href = `${webBase}/terminos/${term.id}${data.response_id ? `?respuesta=${data.response_id}` : ''}`;
   });
 
   // "¿No es este sentido?": se reusó una acepción guardada que no corresponde. Se busca de nuevo con
@@ -407,7 +408,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   });
   report.querySelector('[data-report-send]').addEventListener('click', (event) => {
     event.target.disabled = true;
-    send('report', {termId: term.id, note: report.querySelector('textarea').value})
+    send('report', {termId: term.id, responseId: data.response_id, note: report.querySelector('textarea').value})
       .then(() => {
         reportOpen.remove();
         report.outerHTML = `<div class="coco-report-thanks">${t('reportThanks')}</div>`;
