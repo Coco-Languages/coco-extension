@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Qué oración captura la extensión</title>
+<!-- Abre este archivo en Chrome, o corre bin/test. Cada caso: [nombre, html con ⟦la selección⟧, la oración que debe salir]. -->
+<style>body { font: 15px sans-serif; } .hidden { display: none; } .tip { position: absolute; } .off { user-select: none; } #stage { max-width: 600px; }</style>
+<div id="stage"></div>
+<ol id="results"></ol>
+<script src="../content.js"></script>
+<script>
+const CASES = [
+  ['texto simple', '<p>Una antes. Fui al ⟦banco⟧ ayer. Otra después.</p>', 'Fui al banco ayer.'],
+  ['enlace', '<p>Una antes. Fui al <a href="#">⟦banco⟧</a> ayer. Otra después.</p>', 'Fui al banco ayer.'],
+  ['negrita', '<p>Fui al <b>⟦banco⟧</b> ayer.</p>', 'Fui al banco ayer.'],
+  ['cursiva', '<p>Fui al <em>⟦banco⟧</em> ayer.</p>', 'Fui al banco ayer.'],
+  ['anidados', '<p>No. Fui al <a href="#"><b>gran <i>⟦banco⟧</i></b> azul</a> ayer. Sí.</p>', 'Fui al gran banco azul ayer.'],
+  ['un enlace en otra parte de la oración', '<p>En <a href="#">Madrid</a> fui al ⟦banco⟧ con <b>Ana</b> ayer.</p>', 'En Madrid fui al banco con Ana ayer.'],
+  ['la selección cruza varios nodos', '<p>Una. Ella ⟦se <b>dio</b> <i>cuenta</i>⟧ de todo. Otra.</p>', 'Ella se dio cuenta de todo.'],
+  ['empieza en un nodo y termina en otro', '<p>Lo echo ⟦de <a href="#">men⟧os</a> mucho.</p>', 'Lo echo de menos mucho.'],
+  ['media palabra en negrita', '<p>Es <b>⟦des</b>hacer⟧ el nudo.</p>', 'Es deshacer el nudo.'],
+  ['empieza al final del nodo de antes', '<p>Fui al⟦ <b>banco⟧</b> ayer.</p>', 'Fui al banco ayer.'],
+  ['la oración termina dentro del enlace', '<p>Fui al ⟦banco⟧ <a href="#">de España. Más texto</a> aquí.</p>', 'Fui al banco de España.'],
+  ['párrafos vecinos no entran', '<p>Mi clave es 1234</p><p>Fui al <b>⟦banco⟧</b> ayer</p><p>Llámame luego</p>', 'Fui al banco ayer'],
+  ['celdas vecinas no entran', '<table><tr><td>Saldo: 900</td><td>Un <a href="#">⟦banco⟧</a> grande</td><td>Ana</td></tr></table>', 'Un banco grande'],
+  ['lista: solo su elemento', '<ul><li>Uno</li><li>Un <b>⟦banco⟧</b> de peces</li><li>Tres</li></ul>', 'Un banco de peces'],
+  ['texto suelto con un bloque adentro', '<div>Fui al <b>⟦banco⟧</b> ayer <div>Comentario de Ana</div> y ya</div>', 'Fui al banco ayer'],
+  ['salto de línea', '<p>Mi verso primero<br>el ⟦banco⟧ <i>azul</i><br>otro verso</p>', 'el banco azul'],
+  ['selección a través de un salto', '<p>uno ⟦dos<br>tres⟧ cuatro<br>cinco</p>', 'uno dos\ntres cuatro'],
+  ['selección en dos párrafos: solo el primero', '<p>Fui al ⟦banco</p><p>Secreto⟧ mío</p>', 'Fui al banco'],
+  ['oculto, no seleccionable y flotante no entran', '<p>Fui <span class="hidden">token 9f3</span>al <a href="#">⟦banco⟧<span class="tip">Ver ficha</span></a> <span class="off">Copiar</span>ayer.</p>', 'Fui al banco ayer.'],
+  ['transparente (opacity: 0) no entra, ni lo que lleva adentro', '<p>Fui <span style="opacity: 0">token <b>9f3</b></span>al <a href="#">⟦banco⟧</a><span style="opacity: 0%"> secreto</span> ayer.</p>', 'Fui al banco ayer.'],
+  ['medio transparente se lee, así que entra', '<p>Fui <span style="opacity: 0.5">ayer</span> al <a href="#">⟦banco⟧</a>.</p>', 'Fui ayer al banco.'],
+  ['content-visibility: hidden no entra', '<p>Fui <span style="display: inline-block; content-visibility: hidden">token <b>9f3</b></span>al <a href="#">⟦banco⟧</a> ayer.</p>', 'Fui al banco ayer.'],
+  ['content-visibility en un inline no oculta nada: se ve, así que entra', '<p>Fui <span style="content-visibility: hidden">ayer</span> al <a href="#">⟦banco⟧</a>.</p>', 'Fui ayer al banco.'],
+  ['campos, botones y scripts no entran', '<p>Fui al <b>⟦banco⟧</b> <textarea>mi borrador</textarea><button>Seguir</button><script>var a = 1<\/script>ayer.</p>', 'Fui al banco ayer.'],
+  ['la nota al pie de Wikipedia no entra', '<p>Es un <a href="#">⟦banco⟧</a><sup class="reference"><a href="#">[1]</a></sup> de Perú. Otra.</p>', 'Es un banco de Perú.'],
+  ['el editor es una frontera, desde afuera', '<p>Fui al <b>⟦banco⟧</b> ayer <span contenteditable="true">mi borrador</span></p>', 'Fui al banco ayer'],
+  ['el editor es una frontera, desde adentro', '<p>De la página <span contenteditable="true">mi <b>⟦banco⟧</b> azul</span> más</p>', 'mi banco azul'],
+  ['las líneas del código fuente no cortan', '<p>Fui al\n      <b>⟦banco⟧</b>\n      ayer por la tarde.</p>', 'Fui al banco ayer por la tarde.'],
+  ['en <pre> sí cortan', '<pre>uno\nel <b>⟦banco⟧</b> azul\ntres</pre>', 'el banco azul'],
+  ['un botón: su texto', '<p>Antes <button>Abrir <b>⟦banco⟧</b></button> después</p>', 'Abrir banco'],
+  ['entre etiquetas inline-block', '<p>El <span style="display:inline-block">⟦banco⟧</span> azul.</p>', 'El banco azul.'],
+];
+
+// Pone el html, quita las marcas ⟦⟧ y selecciona lo que había entre ellas.
+function select(html) {
+  const stage = document.getElementById('stage');
+  stage.innerHTML = html;
+  const range = document.createRange();
+  for (const [mark, set] of [['⟦', 'setStart'], ['⟧', 'setEnd']]) {
+    const walker = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode() && !walker.currentNode.data.includes(mark));
+    const node = walker.currentNode;
+    const at = node.data.indexOf(mark);
+    node.deleteData(at, 1);
+    range[set](node, at);
+  }
+  return range;
+}
+
+const results = CASES.map(([name, html, expected]) => {
+  const got = sentenceAround(select(html));
+  return {name, ok: got === expected, got, expected};
+});
+
+// triple clic: el rango termina al principio del párrafo siguiente, en el elemento y no en un texto
+document.getElementById('stage').innerHTML = '<p>Fui al <b>banco</b> ayer.</p><p>Otro</p>';
+const triple = document.createRange();
+triple.setStart(document.querySelector('#stage p').firstChild, 0);
+triple.setEnd(document.querySelectorAll('#stage p')[1], 0);
+results.push({name: 'triple clic', got: sentenceAround(triple), expected: 'Fui al banco ayer.'});
+
+// un texto larguísimo sin puntos: el pedazo trae la palabra
+const long = sentenceAround(select(`<p>${'palabra '.repeat(200)}<b>⟦banco⟧</b> ${'otra '.repeat(200)}</p>`));
+results.push({name: 'texto larguísimo', got: `${long.length <= 400} ${long.includes('banco')}`, expected: 'true true'});
+
+document.getElementById('stage').innerHTML = '';
+for (const result of results) {
+  result.ok = result.got === result.expected;
+  const li = document.createElement('li');
+  li.textContent = `${result.ok ? '✓' : '✗'} ${result.name}${result.ok ? '' : `: «${result.got}», se esperaba «${result.expected}»`}`;
+  document.getElementById('results').append(li);
+}
+</script>
