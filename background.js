@@ -131,10 +131,15 @@ async function saveNote({termId, note}) {
   return api(`/api/v1/captured_terms/${termId}/note${query}`, {method: 'PUT', body: {note}});
 }
 
-// "¿No es este sentido?": misma respuesta que search, con la entrada nueva.
-async function otherSense({termId}) {
+// "¿No es este sentido?": misma respuesta que search, con la entrada nueva. `responseId`: la respuesta
+// que se ve (buscar A, luego B, luego A otra vez vuelve a la de A, que no es la última). Un Coco de
+// antes lo ignora y rechaza la última.
+async function otherSense({termId, responseId}) {
   const id = await roleId();
-  const query = id ? `?language_role_id=${id}` : '';
+  const params = new URLSearchParams();
+  if (id) params.set('language_role_id', id);
+  if (responseId) params.set('response_id', responseId);
+  const query = params.toString() ? `?${params}` : '';
   return api(`/api/v1/captured_terms/${termId}/other_sense${query}`, {method: 'POST'});
 }
 
@@ -180,6 +185,9 @@ async function createCard({termId, card}) {
       front: card.front,
       back: card.back,
       extra: card.extra || {},
+      // la búsqueda de donde salió la candidata: de ella salen la oración y el contenido de la carta
+      // (Opción A, Michael, 23/12/2026). Un Coco de antes no lo manda y no pasa nada.
+      response_id: card.response_id,
       language_role_id: id,
     },
   });
