@@ -616,7 +616,7 @@ function wireNote(box, term, onChange) {
     input.focus();
     box.querySelector('.coco-mynote-save').addEventListener('click', (event) => {
       event.target.disabled = true;
-      send('saveNote', {termId: term.id, note: input.value})
+      send('saveNote', {termId: term.id, note: input.value, was: term.note || ''})
         .then(({captured_term: saved}) => {
           term.note = saved ? saved.note : input.value.trim() || null;
           box.innerHTML = noteHtml(term.note);

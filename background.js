@@ -124,11 +124,12 @@ async function addToList({termId}) {
   return api(`/api/v1/captured_terms/${termId}/add_to_list${query}`, {method: 'PUT'});
 }
 
-// Tu nota sobre la entrada (vacía = sin nota). Devuelve la entrada.
-async function saveNote({termId, note}) {
+// Tu nota sobre la entrada (vacía = sin nota). `was`: la que se veía al editarla; si mientras tanto cambió por
+// otro lado (la web, una fusión), Coco conserva las dos. Devuelve la entrada.
+async function saveNote({termId, note, was}) {
   const id = await roleId();
   const query = id ? `?language_role_id=${id}` : '';
-  return api(`/api/v1/captured_terms/${termId}/note${query}`, {method: 'PUT', body: {note}});
+  return api(`/api/v1/captured_terms/${termId}/note${query}`, {method: 'PUT', body: {note, note_was: was}});
 }
 
 // "¿No es este sentido?": misma respuesta que search, con la entrada nueva. `responseId`: la respuesta
