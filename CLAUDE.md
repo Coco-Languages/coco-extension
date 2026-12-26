@@ -17,8 +17,9 @@ The shared rules (talking to Michael, Siguientes pasos, estimating, specs before
 ```bash
 # Load: chrome://extensions → Developer mode → Load unpacked → this folder
 # After editing: ↻ on the extension in chrome://extensions, then reload the tab
-# Syntax check (there are no tests; this is the "specs" step before a PR)
+# Before a PR: syntax check, plus the sentence tests if you touched how content.js reads the page
 for f in background.js content.js render.js popup.js; do node --check "$f"; done
+bin/test   # test/sentence.html in Chromium (needs Playwright; without it, open that file in Chrome)
 ```
 
 The backend is the `coco` app (Rails 8), which serves the API and the web from one host. For local testing, set both "Servidores" fields to `http://localhost:3000` **before** logging in. A new API host also needs adding to `host_permissions` in `manifest.json`.

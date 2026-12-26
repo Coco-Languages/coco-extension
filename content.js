@@ -47,13 +47,87 @@ function mountUI() {
 
 // La oración donde cayó la selección. Es lo que la extensión aporta de verdad: el contexto es
 // obligatorio en la metodología y nadie lo copia a mano.
+//
+// Se arma con el texto del bloque (párrafo, celda, elemento de lista) donde empieza la selección, no solo
+// con su nodo: un enlace, una negrita o una cursiva parten la oración en varios nodos, y antes la palabra
+// llegaba sola (Wikipedia, periódicos). De los bloques vecinos no se toma nada.
 function sentenceAround(range) {
-  const node = range.startContainer;
-  const text = (node.nodeType === Node.TEXT_NODE ? node.textContent : node.innerText) || '';
-  const start = node.nodeType === Node.TEXT_NODE ? range.startOffset : 0;
-  const end = node.nodeType === Node.TEXT_NODE ? range.endOffset : text.length;
-  return sentenceIn(text, start, end);
+  const first = firstSelectedText(range);
+  if (!first) return '';
+
+  let text = '';
+  let start = -1;
+  let end = -1;
+  readText(blockOf(first), (piece, node) => {
+    const [from, to] = node ? selectedPart(range, node) : [0, 0];
+    const add = (part) => { text += node && !keepsLineBreaks(node) ? part.replace(/\s+/g, ' ') : part; };
+    add(piece.slice(0, from));
+    if (to > from) {
+      if (start < 0) start = text.length;
+      add(piece.slice(from, to));
+      end = text.length;
+    }
+    add(piece.slice(to));
+  });
+  return start < 0 ? '' : sentenceIn(text, start, end).replace(/ {2,}/g, ' ');
 }
+
+// Qué parte de este nodo de texto está seleccionada: [desde, hasta], iguales si ninguna.
+function selectedPart(range, node) {
+  if (!range.intersectsNode(node)) return [0, 0];
+  return [node === range.startContainer ? range.startOffset : 0, node === range.endContainer ? range.endOffset : node.length];
+}
+
+// El primer texto seleccionado de verdad: la selección puede empezar al final del nodo anterior, o en un
+// elemento (triple clic).
+function firstSelectedText(range) {
+  const walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_TEXT);
+  let node = walker.currentNode.nodeType === Node.TEXT_NODE ? walker.currentNode : walker.nextNode();
+  while (node && !node.data.slice(...selectedPart(range, node)).trim()) node = walker.nextNode();
+  return node;
+}
+
+// El bloque que contiene ese texto. Un editor (contenteditable) es una frontera: lo que escribes no se
+// mezcla con la página.
+function blockOf(text) {
+  let el = text.parentElement;
+  while (el.parentElement && isInline(el) && !el.matches(NOT_PROSE) && el.isContentEditable === el.parentElement.isContentEditable) el = el.parentElement;
+  return el;
+}
+
+function isInline(el) {
+  return /^(inline|contents|ruby)/.test(getComputedStyle(el).display);
+}
+
+function keepsLineBreaks(node) {
+  return /^(pre|break)/.test(getComputedStyle(node.parentElement).whiteSpace);
+}
+
+// Lo que no es texto de la oración: campos y botones, y las notas al pie de Wikipedia ("[1]").
+const NOT_PROSE = 'script, style, noscript, template, textarea, select, button, svg, sup.reference, rt, rp';
+
+// content-visibility no hace nada en un elemento `inline` a secas (su texto se ve): solo cuenta en los demás.
+function isHidden(style) {
+  return style.display === 'none' || style.visibility !== 'visible' || Number(style.opacity) === 0
+    || (style.contentVisibility === 'hidden' && !/^(inline|contents)$/.test(style.display));
+}
+
+// El texto de `el`, nodo por nodo, como se lee en la página: sin lo oculto ni lo que no se puede seleccionar.
+// Un salto de línea o un bloque metido adentro corta la oración.
+function readText(el, add) {
+  for (const child of el.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE) add(child.data, child);
+    if (child.nodeType !== Node.ELEMENT_NODE) continue;
+    if (child.tagName === 'BR') { add('\n'); continue; }
+    const style = getComputedStyle(child);
+    if (child.matches(NOT_PROSE) || isHidden(style) || style.userSelect === 'none') continue;
+    if (/^(absolute|fixed)$/.test(style.position)) continue; // flota encima (un globo de ayuda): no es parte de la línea
+    if (!isInline(child) || child.isContentEditable !== el.isContentEditable) { add('\n'); continue; }
+    readText(child, add);
+  }
+}
+
+const MAX_SENTENCE = 400;
 
 function sentenceIn(text, start, end) {
   if (!text.trim()) return '';
@@ -64,7 +138,9 @@ function sentenceIn(text, start, end) {
   const right = rightCandidates.length ? Math.min(...rightCandidates) : -1;
 
   const sentence = text.slice(left + 1, right >= 0 ? end + right + 1 : text.length);
-  return sentence.trim().slice(0, 400);
+  // un texto larguísimo sin puntos: el pedazo donde está la palabra, no el principio
+  const skip = end - left - 1 > MAX_SENTENCE ? start - left - 1 - MAX_SENTENCE / 2 : 0;
+  return sentence.slice(Math.max(0, skip)).trim().slice(0, MAX_SENTENCE);
 }
 
 // Texto seleccionado dentro de un campo (textarea, input): lo que escribes, p. ej. en tu idioma
@@ -245,6 +321,7 @@ function renderResult(popover, data) {
       // al mazo: espera mientras tengas el ratón encima (para tocar "Editar" en la carta creada) y
       // no se cierra mientras la editas; luego se cierra solo como siempre
       const closeLater = (ms) => setTimeout(() => {
+        if (!popover.isConnected) return; // ya la cerraste: lo que haya en pantalla es otra búsqueda
         if (root.querySelector('.coco-card-preview--editing')) return; // la cierras con ×
         if (action !== 'list' && root.querySelector('.coco-popover:hover')) return closeLater(1500);
         clearUI();

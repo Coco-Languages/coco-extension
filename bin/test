@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+// Corre test/sentence.html en Chromium y dice qué falla. Necesita Playwright (en la nube ya está); sin él,
+// abre ese archivo en Chrome: enseña lo mismo.
+const path = require('path');
+const {chromium} = require('playwright');
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  page.on('pageerror', (error) => { console.error(error); process.exitCode = 1; });
+  await page.goto(`file://${path.resolve(__dirname, '../test/sentence.html')}`);
+  const lines = await page.locator('#results li').allTextContents();
+  console.log(lines.join('\n'));
+  if (!lines.length || lines.some((line) => line.startsWith('✗'))) process.exitCode = 1;
+  await browser.close();
+})();
