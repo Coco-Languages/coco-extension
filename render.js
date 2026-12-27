@@ -692,6 +692,8 @@ function renderDetails(response, view, term = {}, live = false) {
     ? [target[field], native[field]].filter(Boolean).map(escapeHtml).join('<br><span class="coco-muted">') +
       (target[field] && native[field] ? '</span>' : '')
     : escapeHtml(v[field] || fallback[field] || '');
+  // la nota de la oración, sin fallback: si la IA la escribió solo en el otro idioma, no se muestra (como la app)
+  const note = view === 'both' || v.contextual_meaning ? pick('contextual_meaning') : '';
   const examples = target.example_sentences || native.example_sentences || [];
 
   return `
@@ -701,9 +703,9 @@ function renderDetails(response, view, term = {}, live = false) {
       <p class="coco-muted">${pick('base_meaning')}</p>${pick('base_connection') ? `
       <div class="coco-label">${t('baseConnection')}</div>
       <p class="coco-muted">${pick('base_connection')}</p>` : ''}` : ''}
-    ${pick('contextual_meaning') ? `
+    ${note ? `
       <div class="coco-label">${t('inContext')}</div>
-      <p>${pick('contextual_meaning')}</p>` : ''}
+      <p>${note}</p>` : ''}
     ${examples.length ? `
       <div class="coco-label">${t('examples')}</div>
       <ul class="coco-examples">${examples.map((ex) => `
