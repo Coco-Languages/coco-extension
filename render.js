@@ -323,7 +323,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
       </span>
     </div>
     <div class="coco-report" hidden>
-      <textarea class="coco-report-note" rows="2" placeholder="${escapeHtml(t('reportPlaceholder'))}"></textarea>
+      <textarea class="coco-report-note" rows="2" required placeholder="${escapeHtml(t('reportPlaceholder'))}"></textarea>
       <button class="coco-btn" type="button" data-report-send>${t('reportSend')}</button>
     </div>
   `;
@@ -413,8 +413,12 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
     if (!report.hidden) report.querySelector('textarea').focus();
   });
   report.querySelector('[data-report-send]').addEventListener('click', (event) => {
+    // Hay que decir qué está mal, como en la app (Michael, 2026-12-27): vacío, el navegador lo pide.
+    const note = report.querySelector('textarea');
+    note.value = note.value.trim();
+    if (!note.reportValidity()) return;
     event.target.disabled = true;
-    send('report', {termId: term.id, responseId: data.response_id, note: report.querySelector('textarea').value})
+    send('report', {termId: term.id, responseId: data.response_id, note: note.value})
       .then(() => {
         reportOpen.remove();
         report.outerHTML = `<div class="coco-report-thanks">${t('reportThanks')}</div>`;
