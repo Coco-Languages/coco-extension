@@ -179,8 +179,10 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
       <div class="coco-here-translation">${escapeHtml(seen.here.translation)}</div>
     </div>` : '';
   // la palabra va siempre arriba, como en la app; la forma entre paréntesis solo si difiere
+  // con el ícono de compartir arriba a la derecha (espejo de dictionary/_term_head en la app): abre la app,
+  // que congela el link y enseña la vista previa con tu oración antes de mandarlo
   const headword = term.term
-    ? `<div class="coco-headword">${escapeHtml(term.term)}${seen.form
+    ? `${term.id ? `<a class="coco-share" target="_blank" rel="noreferrer" title="${escapeHtml(t('share'))}" aria-label="${escapeHtml(t('share'))}">${SHARE_ICON}</a>` : ''}<div class="coco-headword">${escapeHtml(term.term)}${seen.form
       ? ` <span class="coco-headword-form">(${escapeHtml(formText)})</span>` : ''}${
       response.detected_case === 'native_language' ? '' : speakButton(term.term)}</div>`
     : '';
@@ -379,6 +381,8 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   // abre ESTA entrada en la webapp (antes llevaba a la lista, donde no está si no la agregaste), en la
   // búsqueda que se ve: la entrada puede tener otras, con otra oración
   send('config').then(({webBase}) => {
+    const share = body.querySelector('.coco-share');
+    if (share) share.href = `${webBase}/terminos/${term.id}/compartir${data.response_id ? `?respuesta=${data.response_id}` : ''}`;
     const link = body.querySelector('.coco-link');
     if (link) link.href = `${webBase}/terminos/${term.id}${data.response_id ? `?respuesta=${data.response_id}` : ''}`;
   });
@@ -773,6 +777,9 @@ function speakVoice(lang) {
   return mine.find((v) => preferred.includes(base(v))) || mine.find((v) => v.default) || mine[0];
 }
 
+// Espejo de app/assets/images/icons/share.svg en Coco-Languages/coco.
+const SHARE_ICON = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 15V3M12 3L8 7M12 3l4 4M8 10.5H6.5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>';
+
 function speakButton(text) {
   if (!text || !speakLang || !('speechSynthesis' in window) || speakVoice(speakLang) === undefined) return '';
   return ` <button type="button" class="coco-speak" data-speak="${escapeHtml(text)}" data-speak-lang="${escapeHtml(speakLang)}"
@@ -830,6 +837,9 @@ const CSS = `
 .coco-speak { background: none; border: 0; padding: 0 4px; margin: 0; font: inherit; font-size: 0.85em; line-height: 1;
   cursor: pointer; opacity: 0.7; vertical-align: middle; }
 .coco-speak:hover, .coco-speak:focus-visible { opacity: 1; }
+.coco-share { float: right; display: inline-flex; padding: 2px 0 6px 8px; color: #9aa4b2; }
+.coco-share:not([href]) { display: none; }
+.coco-share:hover, .coco-share:focus-visible { color: #f2f4f7; }
 .coco-close { background: none; border: 0; color: #9aa4b2; font-size: 18px; cursor: pointer; line-height: 1; }
 .coco-lang {
   margin-left: auto; background: #2b3140; color: #9aa4b2; border: 0; border-radius: 999px;
