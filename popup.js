@@ -323,7 +323,9 @@ function saveCustomCard(card, review, statusId) {
     $('card-suggestion').hidden = true;
     $('card-form').hidden = false;
     fillCardFields($('card-form'));
-    const key = review && review.ok ? 'customCardAddedReviewed' : 'customCardAdded';
+    // si la IA falló, la carta entró sin revisar: se dice (como CustomCardsController#notice_key)
+    const failed = review && review.meta && review.meta.error;
+    const key = !review || !review.ok ? 'customCardAdded' : failed ? 'customCardAddedUnreviewed' : 'customCardAddedReviewed';
     status('card-status', t(key, [card.front, card.back]), 'ok');
   }).catch((error) => status(statusId, error.message, 'error'));
 }

@@ -521,6 +521,17 @@
       }
     }
   },
+  "customCardAddedUnreviewed": {
+    "message": "Carte ajoutée : « $front$ » → « $back$ ». Coco n’a pas pu la vérifier cette fois.",
+    "placeholders": {
+      "front": {
+        "content": "$1"
+      },
+      "back": {
+        "content": "$2"
+      }
+    }
+  },
   "looseFit": {
     "message": "⚠️ Peut être mal compris"
   }

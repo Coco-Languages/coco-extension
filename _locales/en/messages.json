@@ -521,6 +521,17 @@
       }
     }
   },
+  "customCardAddedUnreviewed": {
+    "message": "Card added: “$front$” → “$back$”. Coco couldn't check it this time.",
+    "placeholders": {
+      "front": {
+        "content": "$1"
+      },
+      "back": {
+        "content": "$2"
+      }
+    }
+  },
   "looseFit": {
     "message": "⚠️ May be misread"
   }

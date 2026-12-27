@@ -521,6 +521,17 @@
       }
     }
   },
+  "customCardAddedUnreviewed": {
+    "message": "Carta añadida: “$front$” → “$back$”. Coco no pudo revisarla esta vez.",
+    "placeholders": {
+      "front": {
+        "content": "$1"
+      },
+      "back": {
+        "content": "$2"
+      }
+    }
+  },
   "looseFit": {
     "message": "⚠️ Puede malinterpretarse"
   }
