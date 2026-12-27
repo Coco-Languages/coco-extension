@@ -692,7 +692,8 @@ function renderDetails(response, view, term = {}, live = false) {
     ? [target[field], native[field]].filter(Boolean).map(escapeHtml).join('<br><span class="coco-muted">') +
       (target[field] && native[field] ? '</span>' : '')
     : escapeHtml(v[field] || fallback[field] || '');
-  // la nota de la oración, sin fallback: si la IA la escribió solo en el otro idioma, no se muestra (como la app)
+  // la nota de la oración: en "ambos" se ve la que haya; en la vista de un solo idioma, solo la de ese idioma,
+  // sin fallback al otro (como la app)
   const note = view === 'both' || v.contextual_meaning ? pick('contextual_meaning') : '';
   const examples = target.example_sentences || native.example_sentences || [];
 
