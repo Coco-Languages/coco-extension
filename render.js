@@ -464,6 +464,9 @@ function cardLabel(card) {
   return t(CARD_TYPE_LABELS[card.card_type] || 'cardTypeTranslation');
 }
 
+// Líneas del campo: una Definición lleva el significado completo y tiene que verse entera (como cards/new en la web)
+const inputRows = (text) => Math.max(2, Math.floor(text.length / 40) + 1);
+
 function pickCard(body, title, cards, termId, done, failed, back) {
   body.innerHTML = `
     <button class="coco-pick-back" type="button">← ${escapeHtml(title)}</button>
@@ -472,7 +475,7 @@ function pickCard(body, title, cards, termId, done, failed, back) {
       ${cards.length ? cards.map((card, i) => `
         <div class="coco-cardopt" data-pick="${i}">
           <span class="coco-card-label">${escapeHtml(cardLabel(card))}</span>
-          <textarea class="coco-card-input coco-cardopt-front" rows="2">${escapeHtml(card.front)}</textarea>
+          <textarea class="coco-card-input coco-cardopt-front" rows="${inputRows(card.front)}">${escapeHtml(card.front)}</textarea>
           <textarea class="coco-card-input coco-cardopt-back" rows="1">${escapeHtml(card.back)}</textarea>
           <button class="coco-btn coco-btn--primary coco-cardopt-add" type="button">${t('cardAddThis')}</button>
         </div>`).join('') : `<div class="coco-muted">${t('noCardMaterial')}</div>`}
@@ -543,7 +546,7 @@ function wireCardEdit(body) {
       preview.dataset.back = text('back').textContent;
       preview.classList.add('coco-card-preview--editing'); // el popover no se cierra solo mientras editas
       ['front', 'back'].forEach((side) => {
-        text(side).innerHTML = `<textarea class="coco-card-input" rows="2">${escapeHtml(preview.dataset[side])}</textarea>`;
+        text(side).innerHTML = `<textarea class="coco-card-input" rows="${inputRows(preview.dataset[side])}">${escapeHtml(preview.dataset[side])}</textarea>`;
       });
       preview.querySelector('.coco-card-tools').innerHTML = `
         <button class="coco-btn coco-btn--primary coco-card-save" type="button">${t('cardSave')}</button>
