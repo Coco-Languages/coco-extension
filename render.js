@@ -298,7 +298,6 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   body.innerHTML = `
     ${head}
     ${sense && sense.only_sense ? `<div class="coco-notice">${t('onlySense')}</div>` : ''}
-    ${sense && sense.rejectable ? `<button class="coco-other-sense" type="button">${t('otherSense')}</button>` : ''}
     <div class="coco-actions">
       ${!capturable ? '' : term.state === 'learned'
         ? `<div class="coco-saved">${already}</div>`
@@ -316,7 +315,10 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
       </div>` : ''}
     <div class="coco-foot">
       <a class="coco-link" target="_blank" rel="noreferrer">${t('openInCoco')}</a>
-      <button class="coco-report-open" type="button">${t('reportOpen')}</button>
+      <span class="coco-foot-off">
+        <button class="coco-report-open" type="button">${t('reportOpen')}</button>
+        ${sense && sense.rejectable ? `<button class="coco-other-sense" type="button">${t('otherSense')}</button>` : ''}
+      </span>
     </div>
     <div class="coco-report" hidden>
       <textarea class="coco-report-note" rows="2" placeholder="${escapeHtml(t('reportPlaceholder'))}"></textarea>
@@ -910,14 +912,15 @@ const CSS = `
 .coco-card-input { box-sizing: border-box; width: 100%; margin-top: 2px; padding: 6px 8px; border: 1px solid #2b3140; border-radius: 6px; background: #12151c; color: #f2f4f7; font: inherit; resize: vertical; }
 .coco-card-error { padding: 0 10px 8px; }
 .coco-card-label { display: block; color: #9aa4b2; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.coco-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.coco-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
+.coco-foot-off { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
 .coco-link { display: inline-block; margin-top: 10px; color: #9aa4b2; font-size: 12px; }
 .coco-report-open { background: none; border: 0; padding: 0; color: #898d92; font-size: 12px; cursor: pointer; }
 .coco-report { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
 .coco-report[hidden] { display: none; }
 .coco-report-note { box-sizing: border-box; width: 100%; background: #12161d; border: 1px solid #2b3140; border-radius: 8px; color: #f2f4f7; font: inherit; font-size: 13px; padding: 6px 8px; resize: vertical; }
 .coco-report-thanks { margin-top: 8px; color: #9aa4b2; font-size: 12px; }
-.coco-other-sense { display: block; margin-top: 8px; background: none; border: 0; padding: 0; color: #898d92; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.coco-other-sense { background: none; border: 0; padding: 0; color: #898d92; font-size: 12px; cursor: pointer; }
 .coco-sense-examples { margin: 4px 0 0; padding-left: 18px; }
 .coco-sense-examples li { margin-bottom: 4px; font-style: italic; }
 .coco-sense-source { margin-left: 4px; color: #898d92; font-size: 11px; font-style: normal; }
