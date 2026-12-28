@@ -1,0 +1,221 @@
+#!/usr/bin/env node
+// Carta propia en el popup de verdad: carga la extensión en Chromium (service worker y storage reales) y
+// le contesta un servidor de mentira en localhost:3000, a quien los tests hacen esperar cuando hace falta.
+// Necesita Playwright y el puerto 3000 libre (apaga bin/dev).
+const assert = require('assert');
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+const {chromium} = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const calls = {review: [], create: []};
+let reviewResult; // lo que dice Coco
+let createStatus = 200;
+let held = null; // {review|create: [soltar…]}: esas rutas no contestan hasta release()
+
+const hold = (route) => (held = {[route]: []});
+const release = () => { const waiting = Object.values(held).flat(); held = null; waiting.forEach((go) => go()); };
+
+const server = http.createServer(async (req, res) => {
+  let body = '';
+  for await (const chunk of req) body += chunk;
+  const reply = (data, status = 200) => { res.writeHead(status, {'Content-Type': 'application/json'}); res.end(JSON.stringify(data)); };
+  const route = {'/api/v1/flashcards/review': 'review', '/api/v1/flashcards': 'create'}[req.url];
+  if (req.url === '/api/v1/my_languages') return reply({language_roles: [{id: 1, name: 'Español', active: true}, {id: 2, name: 'Français'}]});
+  if (!route) return reply({});
+  calls[route].push(JSON.parse(body));
+  if (held && held[route]) await new Promise((go) => held[route].push(go));
+  if (route === 'review') return reply(reviewResult);
+  reply(createStatus === 200 ? {flashcard: {id: 9}} : {error: 'No se pudo'}, createStatus);
+});
+
+const card = {front: 'I came unprepared', back: 'No vine preparado', hint: 'venir', note: ''};
+const approve = {ok: true, card, meta: {model: 'test'}};
+const suggest = {ok: false, reason: 'Falta algo', card: {...card, back: 'No vine preparada'}, meta: {model: 'test'}};
+
+const TESTS = {
+  async 'cancelar mientras Coco revisa: no se guarda ni se vuelve a abrir'(popup) {
+    hold('review');
+    await write(popup, {review: true});
+    await until(() => calls.review.length === 1);
+    await popup.click('#card-cancel');
+    release();
+    await popup.waitForTimeout(400);
+    assert.equal(calls.create.length, 0);
+    assert(await popup.isHidden('#card-form'));
+    assert(await popup.isVisible('#search-form'));
+  },
+  async 'cancelar y escribir otra: la revisión vieja no toca la nueva'(popup) {
+    reviewResult = suggest;
+    hold('review');
+    await write(popup, {review: true});
+    await until(() => calls.review.length === 1);
+    await popup.click('#card-cancel');
+    await popup.click('#newcard');
+    await popup.fill('#card-form [name=front]', 'otra');
+    release();
+    await popup.waitForTimeout(400);
+    assert(await popup.isHidden('#card-suggestion'));
+    assert.equal(await popup.inputValue('#card-form [name=front]'), 'otra');
+  },
+  async 'doble clic al guardar: una sola carta'(popup) {
+    hold('create');
+    await write(popup);
+    await twice(popup, '#card-form');
+    await until(() => calls.create.length);
+    assert(await popup.isDisabled('#card-cancel'));
+    release();
+    await popup.waitForSelector('#card-status.ok');
+    assert.equal(calls.create.length, 1);
+  },
+  async 'doble clic en la sugerencia: una sola carta, la elegida'(popup) {
+    reviewResult = suggest;
+    await write(popup, {review: true});
+    await popup.waitForSelector('#card-suggestion:not([hidden])');
+    hold('create');
+    await twice(popup, '[data-chosen=coco]');
+    await until(() => calls.create.length);
+    release();
+    await popup.waitForSelector('#card-status.ok');
+    assert.equal(calls.create.length, 1);
+    assert.equal(calls.create[0].back, 'No vine preparada');
+    assert.equal(calls.create[0].extra.review.chosen, 'coco');
+  },
+  async 'el idioma es el del envío, aunque cambie a media revisión'(popup, worker) {
+    await popup.selectOption('#lang', '2');
+    hold('review');
+    await write(popup, {review: true});
+    await until(() => calls.review.length === 1);
+    assert(await popup.isDisabled('#lang'));
+    await worker.evaluate(() => chrome.storage.local.set({languageRoleId: 1})); // desde otra ventana
+    release();
+    await popup.waitForSelector('#card-status.ok');
+    assert.deepEqual([calls.review[0].language_role_id, calls.create[0].language_role_id], [2, 2]);
+    assert(await popup.isEnabled('#lang'));
+  },
+  async 'si no se pudo guardar, no se pierde lo escrito y se puede reintentar'(popup) {
+    createStatus = 422;
+    await write(popup);
+    await popup.click('#card-save');
+    await popup.waitForSelector('#card-status.error');
+    assert.equal(await popup.inputValue('#card-form [name=front]'), card.front);
+    createStatus = 200;
+    await popup.click('#card-save');
+    await popup.waitForSelector('#card-status.ok');
+    assert.equal(calls.create.length, 2);
+  },
+  async 'si falla al guardar la sugerencia, también se puede reintentar'(popup) {
+    reviewResult = suggest;
+    createStatus = 422;
+    await write(popup, {review: true});
+    await popup.click('[data-chosen=tuya] button');
+    await popup.waitForSelector('#suggestion-status.error');
+    createStatus = 200;
+    await popup.click('[data-chosen=tuya] button');
+    await popup.waitForSelector('#card-status.ok');
+    assert.equal(calls.create[1].back, card.back);
+  },
+  async 'cerrar el popup no borra el borrador'(popup, worker, open) {
+    await write(popup, {review: true, send: false});
+    await popup.close();
+    popup = await open();
+    await popup.waitForSelector('#card-form:not([hidden])');
+    assert.equal(await popup.inputValue('#card-form [name=back]'), card.back);
+    assert(await popup.isChecked('#card-review'));
+    await popup.click('#card-cancel');
+    await popup.close();
+    popup = await open();
+    await popup.waitForTimeout(300);
+    assert(await popup.isHidden('#card-form'));
+  },
+  async 'cerrar el popup mientras guarda: al volver no la ofrece otra vez'(popup, worker, open) {
+    hold('create');
+    await write(popup);
+    await popup.click('#card-save');
+    await until(() => calls.create.length === 1);
+    await popup.close();
+    release();
+    await until(() => worker.evaluate(() => chrome.storage.session.get('cardDraft').then((s) => !s.cardDraft)));
+    popup = await open();
+    await popup.waitForTimeout(300);
+    assert(await popup.isHidden('#card-form'));
+  },
+  async 'cerrar sesión borra el borrador'(popup, worker) {
+    await write(popup, {send: false});
+    await popup.click('#logout');
+    await popup.waitForSelector('#login-view:not([hidden])');
+    assert.deepEqual(await worker.evaluate(() => chrome.storage.session.get('cardDraft')), {});
+  },
+};
+
+// Escribe la carta; con review, marca la casilla y (salvo send: false) la envía.
+async function write(popup, {review = false, send = true} = {}) {
+  await popup.click('#newcard');
+  for (const [name, value] of Object.entries(card)) await popup.fill(`#card-form [name=${name}]`, value);
+  if (review) await popup.check('#card-review');
+  if (review && send) await popup.click('#card-save');
+}
+
+// Dos envíos en el mismo instante, antes de que nada se deshabilite a la vista
+const twice = (popup, form) => popup.evaluate((selector) => {
+  const el = document.querySelector(selector);
+  for (let i = 0; i < 2; i++) el.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+}, form);
+
+async function until(check) {
+  for (let i = 0; i < 100; i++) {
+    if (await check()) return;
+    await new Promise((go) => setTimeout(go, 30));
+  }
+  throw new Error('no llegó a pasar');
+}
+
+(async () => {
+  await new Promise((ready, fail) => server.once('error', fail).listen(3000, ready));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'coco-popup-'));
+  const context = await chromium.launchPersistentContext(profile, {
+    channel: 'chromium', // el headless normal no carga extensiones
+    args: [`--disable-extensions-except=${ROOT}`, `--load-extension=${ROOT}`],
+  });
+  try {
+    context.setDefaultTimeout(5000);
+    const worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+    const url = `chrome-extension://${new URL(worker.url()).host}/popup.html`;
+    for (const [name, run] of Object.entries(TESTS)) {
+      calls.review = [];
+      calls.create = [];
+      reviewResult = approve;
+      createStatus = 200;
+      held = null;
+      await worker.evaluate(async () => {
+        await chrome.storage.session.clear();
+        await chrome.storage.local.set({apiBase: 'http://localhost:3000', webBase: 'http://localhost:3000', token: 'x', languageRoleId: 1});
+      });
+      const bugs = [];
+      const open = async () => {
+        const popup = await context.newPage();
+        popup.on('pageerror', (error) => bugs.push(error.message));
+        await popup.goto(url);
+        await popup.waitForSelector('#lang:not([hidden])');
+        return popup;
+      };
+      try {
+        await run(await open(), worker, open);
+        assert.deepEqual(bugs, []);
+        console.log(`✓ ${name}`);
+      } catch (error) {
+        console.log(`✗ ${name}\n  ${error.message}`);
+        process.exitCode = 1;
+      }
+      if (held) release();
+      await Promise.all(context.pages().slice(1).map((page) => page.close()));
+    }
+  } finally {
+    await context.close();
+    fs.rmSync(profile, {recursive: true, force: true});
+    server.close();
+    server.closeAllConnections();
+  }
+})().catch((error) => { console.error(error); process.exit(1); });

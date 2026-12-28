@@ -195,6 +195,26 @@ async function createCard({termId, card}) {
   return {...created, card_type: card.card_type};
 }
 
+// Carta propia (el "+" del popup; coco CustomCardsController): frente, dorso, pista y nota.
+// reviewCard = la revisión opcional de Coco (CardReview en el servidor; nunca falla por la IA).
+// languageRoleId: el idioma que se veía al enviarla; la revisión y el guardado usan el mismo.
+async function reviewCard({card, languageRoleId}) {
+  const id = languageRoleId || (await roleId());
+  return api('/api/v1/flashcards/review', {method: 'POST', body: {...card, language_role_id: id}});
+}
+
+// review: lo que dijo Coco y cuál elegiste (null si no la pediste), igual que extra["review"] en la app
+async function createCustomCard({card, review, languageRoleId}) {
+  const id = languageRoleId || (await roleId());
+  const extra = {hint: card.hint || undefined, note: card.note || undefined, review: review || undefined};
+  const created = await api('/api/v1/flashcards', {
+    method: 'POST',
+    body: {card_type: 'custom', front: card.front, back: card.back, extra, language_role_id: id},
+  });
+  await chrome.storage.session.remove('cardDraft'); // ya está guardada: que el popup no la ofrezca otra vez
+  return created;
+}
+
 // "¿Algo raro?": un Report con la entrada, la nota y la respuesta que se ve, que puede no ser
 // la última de la entrada. Un Coco de antes la ignora y guarda la última.
 async function report({termId, responseId, note}) {
@@ -220,7 +240,7 @@ async function login({email, password}) {
 
 // Cerrar sesión solo borra el JWT: servidores e idioma elegido se quedan.
 function logout() {
-  return chrome.storage.local.remove('token').then(() => chrome.storage.session.remove('lastSearch')).then(() => ({}));
+  return chrome.storage.local.remove('token').then(() => chrome.storage.session.remove(['lastSearch', 'cardDraft'])).then(() => ({}));
 }
 
 // La última búsqueda del popup ({word, context, mode, data}; data null = en curso, {error} = falló).
@@ -267,7 +287,7 @@ self.addEventListener('unhandledrejection', (event) => {
   reportError({message: reason.message || String(event.reason), stack: reason.stack, context: 'background'});
 });
 
-const HANDLERS = {reportError, search, searchTiming, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, cardCandidates, createCard, updateCard, deleteCard, report, login, logout, languages, setLanguage, config: () => config()};
+const HANDLERS = {reportError, search, searchTiming, rememberSearch, updateLastSearch, addToList, otherSense, saveNote, cardCandidates, createCard, reviewCard, createCustomCard, updateCard, deleteCard, report, login, logout, languages, setLanguage, config: () => config()};
 
 // searchStream va por un puerto: manda dos mensajes (la cabeza y la respuesta completa).
 chrome.runtime.onConnect.addListener((port) => {

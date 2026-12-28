@@ -34,6 +34,7 @@ function showView(loggedIn) {
     renderLanguages();
     restoreLastSearch();
     $('word').focus();
+    restoreDraft();
   } else {
     $('email').focus();
   }
@@ -64,6 +65,7 @@ $('password').addEventListener('keydown', (event) => {
 
 $('logout').addEventListener('click', () => {
   send('logout').then(() => {
+    closeCardForm();
     currentSearch = inFlight = null;
     $('search').disabled = false;
     $('result').hidden = true;
@@ -251,20 +253,177 @@ function restoreLastSearch() {
 }
 
 // Selector de idioma: solo si estudias más de uno (mismo criterio que el popover).
+// captureRole: el idioma que se ve elegido (null = aún no se sabe: manda el del service worker).
+let captureRole = null;
+
 function renderLanguages() {
   const select = $('lang');
+  captureRole = null;
   Promise.all([send('languages'), send('config')])
     .then(([{language_roles: roles}, {languageRoleId}]) => {
-      if (!roles || roles.length < 2) return;
+      if (!roles || !roles.length) return;
       const current = languageRoleId || (roles.find((r) => r.active) || roles[0]).id;
+      captureRole = current;
+      if (roles.length < 2) return;
       select.innerHTML = roles
         .map((r) => `<option value="${r.id}" ${r.id === current ? 'selected' : ''}>${escapeHtml(r.name || '')}</option>`)
         .join('');
       select.hidden = false;
-      select.onchange = () => send('setLanguage', {languageRoleId: Number(select.value)});
+      select.onchange = () => {
+        captureRole = Number(select.value);
+        send('setLanguage', {languageRoleId: captureRole});
+      };
     })
     .catch(() => {});
 }
+
+// --- carta propia (el "+") ---
+// La misma carta que /cartas/nueva en la app: frente, dorso, pista y nota; si marcas la casilla, Coco
+// la revisa antes de guardarla y, si sugiere un cambio, eliges la tuya o la suya (ninguna marcada).
+
+const CARD_FIELDS = [
+  ['front', 'customCardFront', 'customCardFrontPlaceholder', 2],
+  ['back', 'customCardBack', 'customCardBackPlaceholder', 2],
+  ['hint', 'customCardHint', 'customCardHintPlaceholder', 1],
+  ['note', 'customCardNote', 'customCardNotePlaceholder', 1],
+];
+
+function fillCardFields(form, card = {}) {
+  form.querySelector('.card-fields').innerHTML = CARD_FIELDS.map(([name, label, placeholder, rows]) => `
+    <label>${escapeHtml(t(label))}
+      <textarea name="${name}" rows="${rows}" placeholder="${escapeHtml(t(placeholder))}">${escapeHtml(card[name] || '')}</textarea>
+    </label>`).join('');
+}
+
+function readCard(form) {
+  return Object.fromEntries(CARD_FIELDS.map(([name]) => [name, form.querySelector(`[name="${name}"]`).value.trim()]));
+}
+
+// Lo que se está revisando o guardando: {languageRoleId}. Solo una a la vez (un doble clic no guarda dos).
+// Cancelar o salir la suelta: lo que conteste el servidor después ya no guarda ni pinta nada. El idioma es el
+// del momento de enviarla, y sigue siendo ese al elegir entre la tuya y la de Coco.
+let cardJob = null;
+
+// phase: 'review' (se puede cancelar), 'choose' (la sugerencia, esperando que elijas) o 'save' (ya va en
+// camino: cancelar no la detendría). null = libre.
+function lockCard(phase) {
+  const busy = phase === 'review' || phase === 'save';
+  document.querySelectorAll('#card-form textarea, #card-form input, #card-save, #card-suggestion textarea, #card-suggestion button')
+    .forEach((el) => (el.disabled = busy));
+  $('card-cancel').disabled = phase === 'save';
+  $('lang').disabled = Boolean(phase);
+}
+
+// body.carding esconde el buscador y la respuesta sin tocarlos: al cerrar siguen como estaban, aunque
+// mientras tanto haya llegado una búsqueda.
+function openCardForm(draft) {
+  cardJob = null;
+  document.body.classList.add('carding');
+  $('card-suggestion').hidden = true;
+  $('card-form').hidden = false;
+  fillCardFields($('card-form'), draft);
+  $('card-review').checked = Boolean(draft && draft.review);
+  status('card-status', '');
+  lockCard(null);
+  $('card-form').querySelector('[name="front"]').focus();
+}
+
+function closeCardForm() {
+  cardJob = null;
+  document.body.classList.remove('carding');
+  $('card-form').hidden = true;
+  $('card-suggestion').hidden = true;
+  lockCard(null);
+}
+
+// El borrador: cerrar el popup (basta un clic en la página, para copiar algo) no borra lo escrito. En
+// storage.session, como la última búsqueda. Lo olvidan Cancelar, cerrar sesión y guardar la carta
+// (createCustomCard, en el service worker: el popup puede haberse cerrado antes de que conteste).
+function rememberDraft() {
+  chrome.storage.session.set({cardDraft: {...readCard($('card-form')), review: $('card-review').checked}});
+}
+
+function restoreDraft() {
+  chrome.storage.session.get('cardDraft').then(({cardDraft: draft}) => {
+    if (draft && CARD_FIELDS.some(([name]) => draft[name])) openCardForm(draft);
+  });
+}
+
+function saveCustomCard(job, card, review, statusId) {
+  lockCard('save');
+  return send('createCustomCard', {card, review, languageRoleId: job.languageRoleId}).then(() => {
+    if (cardJob !== job) return;
+    // como en la app: vuelve al formulario vacío, listo para otra
+    openCardForm();
+    // si la IA falló, la carta entró sin revisar: se dice (como CustomCardsController#notice_key)
+    const failed = review && review.meta && review.meta.error;
+    const key = !review || !review.ok ? 'customCardAdded' : failed ? 'customCardAddedUnreviewed' : 'customCardAddedReviewed';
+    status('card-status', t(key, [card.front, card.back]), 'ok');
+  }).catch((error) => {
+    if (cardJob !== job) return;
+    // el formulario queda libre; la sugerencia sigue esperando, con el mismo idioma
+    const choosing = statusId === 'suggestion-status';
+    if (!choosing) cardJob = null;
+    lockCard(choosing ? 'choose' : null);
+    status(statusId, error.message, 'error');
+  });
+}
+
+function showSuggestion(job, card, result) {
+  $('card-form').hidden = true;
+  $('card-suggestion').hidden = false;
+  $('card-reason').textContent = result.reason || '';
+  status('suggestion-status', '');
+  // draft: tu carta antes de la revisión, para la historia de la carta (el servidor añade first_saved)
+  const revision = {ok: false, reason: result.reason, suggested: result.card, meta: result.meta, draft: card};
+  let saving = false;
+  document.querySelectorAll('.card-choice').forEach((form) => {
+    const chosen = form.dataset.chosen;
+    fillCardFields(form, chosen === 'coco' ? result.card : card);
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      if (saving || cardJob !== job) return;
+      const picked = readCard(form);
+      if (!picked.front || !picked.back) return status('suggestion-status', t('customCardBlank'), 'error');
+      saving = true;
+      saveCustomCard(job, picked, {...revision, chosen}, 'suggestion-status').finally(() => (saving = false));
+    };
+  });
+  lockCard('choose');
+}
+
+$('newcard').addEventListener('click', () => openCardForm());
+document.querySelectorAll('.card-cancel').forEach((button) => button.addEventListener('click', () => {
+  chrome.storage.session.remove('cardDraft');
+  closeCardForm();
+}));
+$('card-form').addEventListener('input', rememberDraft);
+
+$('card-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (cardJob) return;
+  const card = readCard($('card-form'));
+  if (!card.front || !card.back) return status('card-status', t('customCardBlank'), 'error');
+
+  const job = (cardJob = {languageRoleId: captureRole});
+  status('card-status', '');
+  if (!$('card-review').checked) return saveCustomCard(job, card, null, 'card-status');
+
+  lockCard('review');
+  status('card-status', t('customCardReviewing'));
+  send('reviewCard', {card, languageRoleId: job.languageRoleId})
+    .then((result) => {
+      if (cardJob !== job) return;
+      if (!result.ok) return showSuggestion(job, card, result);
+      return saveCustomCard(job, card, {ok: true, meta: result.meta, draft: card}, 'card-status');
+    })
+    .catch((error) => {
+      if (cardJob !== job) return;
+      cardJob = null;
+      lockCard(null);
+      status('card-status', error.message, 'error');
+    });
+});
 
 // --- servidores ---
 
