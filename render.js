@@ -709,6 +709,7 @@ function renderDetails(response, view, term = {}, live = false) {
   // sin fallback al otro (como la app)
   const note = view === 'both' || v.contextual_meaning ? pick('contextual_meaning') : '';
   const examples = target.example_sentences || native.example_sentences || [];
+  // «Cómo se usa» (usage_note, "" = nada): justo antes de los ejemplos, como _result.html.erb en la app
 
   return `
     <p class="coco-meaning">${pick('primary_meaning')}</p>
@@ -720,6 +721,9 @@ function renderDetails(response, view, term = {}, live = false) {
     ${note ? `
       <div class="coco-label">${t('inContext')}</div>
       <p>${note}</p>` : ''}
+    ${pick('usage_note') ? `
+      <div class="coco-label">${t('usageNote')}</div>
+      <p class="coco-muted">${pick('usage_note')}</p>` : ''}
     ${examples.length ? `
       <div class="coco-label">${t('examples')}</div>
       <ul class="coco-examples">${examples.map((ex) => `

@@ -236,6 +236,9 @@
   "inContext": {
     "message": "Dans cette phrase"
   },
+  "usageNote": {
+    "message": "Comment l'employer"
+  },
   "examples": {
     "message": "Exemples"
   },
