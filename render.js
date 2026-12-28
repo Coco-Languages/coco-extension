@@ -173,7 +173,13 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   // manda: ahí, como antes
   const seen = data.seen || {form: differs && !response.analyzed_unit ? form : null, form_translation: formTranslation};
   const formText = seen.form_translation ? `${seen.form} · ${seen.form_translation}` : seen.form;
-  const here = seen.here ? `<div class="coco-here">
+  // Con tu oración a la vista (el popup), la frase y su traducción van debajo de ella, sin «Aquí»: tu
+  // oración junto a su traducción y el término junto a su gloss (Michael, 2026-12-28). Sin ella (el
+  // popover: la oración es la página), aquí con «Aquí». Espejo de terms/_your_sentence en la app.
+  const pair = seen.here && yourSentence
+    ? `<span class="coco-sentence-pair">${seen.here.text ? `<span class="coco-here-text">${escapeHtml(seen.here.text)}</span> · ` : ''}<span class="coco-here-translation">${escapeHtml(seen.here.translation)}</span></span>`
+    : '';
+  const here = seen.here && !yourSentence ? `<div class="coco-here">
       <div class="coco-label">${t('here')}</div>
       ${seen.here.text ? `<div class="coco-here-text">${escapeHtml(seen.here.text)}</div>` : ''}
       <div class="coco-here-translation">${escapeHtml(seen.here.translation)}</div>
@@ -253,7 +259,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   // Tu oración, con la búsqueda: es lo que escribiste tú (puede tener errores), no parte de la entrada.
   // Espejo de app/views/terms/_your_sentence.html.erb en Coco-Languages/coco (Michael, 2026-11-06 y 09).
   const sentenceLine = yourSentence
-    ? `<div class="coco-your-sentence"><span class="coco-your-sentence-label">${escapeHtml(t('yourSentence'))}</span> “${escapeHtml(yourSentence)}”${speakButton(yourSentence)}</div>`
+    ? `<div class="coco-your-sentence"><span class="coco-your-sentence-label">${escapeHtml(t('yourSentence'))}</span> “${escapeHtml(yourSentence)}”${speakButton(yourSentence)}${pair}</div>`
     : '';
   // Idioma de lectura por defecto: el meta, en la definición y en "¿cómo digo?"; la otra pestaña es
   // "Bilingüe", sin pestaña de solo tu idioma (Michael y Paco, 2026-12-17). Igual que terms/show en la app.
@@ -266,9 +272,10 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
         .map(([view, label]) => `<button class="coco-lang-btn ${view === startView ? 'coco-lang-btn--active' : ''}" type="button" data-view="${view}">${escapeHtml(label)}</button>`).join('')}
     </div>`;
 
+  // tu oración (y su traducción) arriba, como en la app: así el término queda pegado a su gloss (2026-12-28)
   const head = `
-    ${headword}
     ${sentenceLine}
+    ${headword}
     ${unit}
     ${noContextNote}
     ${here}
@@ -859,6 +866,9 @@ const CSS = `
 .coco-here .coco-label { margin: 0 0 2px; }
 .coco-here-text { color: #c9d1db; }
 .coco-here-translation { font-weight: 600; font-size: 16px; line-height: 1.3; }
+.coco-sentence-pair { display: block; margin-top: 2px; font-style: normal; }
+.coco-sentence-pair .coco-here-text, .coco-sentence-pair .coco-here-translation { display: inline; font-size: inherit; }
+.coco-sentence-pair .coco-here-translation { color: #e6e9ee; }
 @keyframes coco-pulse { 50% { opacity: 0.4; } }
 .coco-error { color: #ffa8a8; }
 .coco-notice { font-size: 12px; color: #9aa4b2; margin-bottom: 6px; }
