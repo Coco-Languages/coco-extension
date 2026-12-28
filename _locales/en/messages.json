@@ -236,6 +236,9 @@
   "inContext": {
     "message": "In this sentence"
   },
+  "usageNote": {
+    "message": "How to use it"
+  },
   "examples": {
     "message": "Examples"
   },
