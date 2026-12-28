@@ -259,7 +259,7 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
   // Tu oración, con la búsqueda: es lo que escribiste tú (puede tener errores), no parte de la entrada.
   // Espejo de app/views/terms/_your_sentence.html.erb en Coco-Languages/coco (Michael, 2026-11-06 y 09).
   const sentenceLine = yourSentence
-    ? `<div class="coco-your-sentence"><span class="coco-your-sentence-label">${escapeHtml(t('yourSentence'))}</span> “${escapeHtml(yourSentence)}”${speakButton(yourSentence)}${pair}</div>`
+    ? `<div class="coco-your-sentence"><span class="coco-your-sentence-label">${escapeHtml(t('yourSentence'))}</span> “${escapeHtml(yourSentence)}”${speakButton(yourSentence, native ? (data.language_codes || {}).native : speakLang)}${pair}</div>`
     : '';
   // Idioma de lectura por defecto: el meta, en la definición y en "¿cómo digo?"; la otra pestaña es
   // "Bilingüe", sin pestaña de solo tu idioma (Michael y Paco, 2026-12-17). Igual que terms/show en la app.
@@ -797,9 +797,10 @@ function speakVoice(lang) {
 // Espejo de app/assets/images/icons/share.svg en Coco-Languages/coco.
 const SHARE_ICON = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 15V3M12 3L8 7M12 3l4 4M8 10.5H6.5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>';
 
-function speakButton(text) {
-  if (!text || !speakLang || !('speechSynthesis' in window) || speakVoice(speakLang) === undefined) return '';
-  return ` <button type="button" class="coco-speak" data-speak="${escapeHtml(text)}" data-speak-lang="${escapeHtml(speakLang)}"
+// lang: otro idioma que el meta (tu oración de «¿cómo digo?» está en tu idioma)
+function speakButton(text, lang = speakLang) {
+  if (!text || !lang || !('speechSynthesis' in window) || speakVoice(lang) === undefined) return '';
+  return ` <button type="button" class="coco-speak" data-speak="${escapeHtml(text)}" data-speak-lang="${escapeHtml(lang)}"
     title="${escapeHtml(t('listen'))}" aria-label="${escapeHtml(t('listen'))}">🔊</button>`;
 }
 
