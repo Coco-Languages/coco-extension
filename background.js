@@ -197,19 +197,22 @@ async function createCard({termId, card}) {
 
 // Carta propia (el "+" del popup; coco CustomCardsController): frente, dorso, pista y nota.
 // reviewCard = la revisión opcional de Coco (CardReview en el servidor; nunca falla por la IA).
-async function reviewCard({card}) {
-  const id = await roleId();
+// languageRoleId: el idioma que se veía al enviarla; la revisión y el guardado usan el mismo.
+async function reviewCard({card, languageRoleId}) {
+  const id = languageRoleId || (await roleId());
   return api('/api/v1/flashcards/review', {method: 'POST', body: {...card, language_role_id: id}});
 }
 
 // review: lo que dijo Coco y cuál elegiste (null si no la pediste), igual que extra["review"] en la app
-async function createCustomCard({card, review}) {
-  const id = await roleId();
+async function createCustomCard({card, review, languageRoleId}) {
+  const id = languageRoleId || (await roleId());
   const extra = {hint: card.hint || undefined, note: card.note || undefined, review: review || undefined};
-  return api('/api/v1/flashcards', {
+  const created = await api('/api/v1/flashcards', {
     method: 'POST',
     body: {card_type: 'custom', front: card.front, back: card.back, extra, language_role_id: id},
   });
+  await chrome.storage.session.remove('cardDraft'); // ya está guardada: que el popup no la ofrezca otra vez
+  return created;
 }
 
 // "¿Algo raro?": un Report con la entrada, la nota y la respuesta que se ve, que puede no ser
@@ -237,7 +240,7 @@ async function login({email, password}) {
 
 // Cerrar sesión solo borra el JWT: servidores e idioma elegido se quedan.
 function logout() {
-  return chrome.storage.local.remove('token').then(() => chrome.storage.session.remove('lastSearch')).then(() => ({}));
+  return chrome.storage.local.remove('token').then(() => chrome.storage.session.remove(['lastSearch', 'cardDraft'])).then(() => ({}));
 }
 
 // La última búsqueda del popup ({word, context, mode, data}; data null = en curso, {error} = falló).

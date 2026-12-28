@@ -20,11 +20,12 @@ The shared rules (talking to Michael, Siguientes pasos, estimating, specs before
 # Before a PR: syntax check, plus the sentence tests if you touched how content.js reads the page
 for f in background.js content.js render.js popup.js; do node --check "$f"; done
 bin/test   # test/sentence.html in Chromium (needs Playwright; without it, open that file in Chrome)
+bin/test-popup   # custom cards in the real popup: loads the extension in Chromium against a fake API (port 3000 must be free)
 ```
 
 The backend is the `coco` app (Rails 8), which serves the API and the web from one host. For local testing, set both "Servidores" fields to `http://localhost:3000` **before** logging in. A new API host also needs adding to `host_permissions` in `manifest.json`.
 
-Clicking through the UI needs a real Chrome with the extension loaded, which Claude can't do in a cloud session: list it as a step for Michael.
+`bin/test-popup` drives the popup in a real Chromium with the extension loaded, also in a cloud session: a change to a popup flow gets a test there. How it looks in Michael's Chrome is still a step for him.
 
 ## Keeping it in sync with the webapp
 

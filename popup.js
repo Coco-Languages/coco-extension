@@ -34,6 +34,7 @@ function showView(loggedIn) {
     renderLanguages();
     restoreLastSearch();
     $('word').focus();
+    restoreDraft();
   } else {
     $('email').focus();
   }
@@ -252,17 +253,26 @@ function restoreLastSearch() {
 }
 
 // Selector de idioma: solo si estudias más de uno (mismo criterio que el popover).
+// captureRole: el idioma que se ve elegido (null = aún no se sabe: manda el del service worker).
+let captureRole = null;
+
 function renderLanguages() {
   const select = $('lang');
+  captureRole = null;
   Promise.all([send('languages'), send('config')])
     .then(([{language_roles: roles}, {languageRoleId}]) => {
-      if (!roles || roles.length < 2) return;
+      if (!roles || !roles.length) return;
       const current = languageRoleId || (roles.find((r) => r.active) || roles[0]).id;
+      captureRole = current;
+      if (roles.length < 2) return;
       select.innerHTML = roles
         .map((r) => `<option value="${r.id}" ${r.id === current ? 'selected' : ''}>${escapeHtml(r.name || '')}</option>`)
         .join('');
       select.hidden = false;
-      select.onchange = () => send('setLanguage', {languageRoleId: Number(select.value)});
+      select.onchange = () => {
+        captureRole = Number(select.value);
+        send('setLanguage', {languageRoleId: captureRole});
+      };
     })
     .catch(() => {});
 }
@@ -289,83 +299,130 @@ function readCard(form) {
   return Object.fromEntries(CARD_FIELDS.map(([name]) => [name, form.querySelector(`[name="${name}"]`).value.trim()]));
 }
 
-// Lo que se veía antes de abrir la carta (buscador, respuesta, lupa), para volver tal cual.
-let beforeCard = null;
+// Lo que se está revisando o guardando: {languageRoleId}. Solo una a la vez (un doble clic no guarda dos).
+// Cancelar o salir la suelta: lo que conteste el servidor después ya no guarda ni pinta nada. El idioma es el
+// del momento de enviarla, y sigue siendo ese al elegir entre la tuya y la de Coco.
+let cardJob = null;
 
-function openCardForm() {
-  if (!beforeCard) beforeCard = {form: $('search-form').hidden, result: $('result').hidden, newsearch: $('newsearch').hidden};
-  $('search-form').hidden = true;
-  $('result').hidden = true;
-  $('newsearch').hidden = true;
-  $('newcard').hidden = true;
+// phase: 'review' (se puede cancelar), 'choose' (la sugerencia, esperando que elijas) o 'save' (ya va en
+// camino: cancelar no la detendría). null = libre.
+function lockCard(phase) {
+  const busy = phase === 'review' || phase === 'save';
+  document.querySelectorAll('#card-form textarea, #card-form input, #card-save, #card-suggestion textarea, #card-suggestion button')
+    .forEach((el) => (el.disabled = busy));
+  $('card-cancel').disabled = phase === 'save';
+  $('lang').disabled = Boolean(phase);
+}
+
+// body.carding esconde el buscador y la respuesta sin tocarlos: al cerrar siguen como estaban, aunque
+// mientras tanto haya llegado una búsqueda.
+function openCardForm(draft) {
+  cardJob = null;
+  document.body.classList.add('carding');
   $('card-suggestion').hidden = true;
   $('card-form').hidden = false;
-  fillCardFields($('card-form'));
+  fillCardFields($('card-form'), draft);
+  $('card-review').checked = Boolean(draft && draft.review);
   status('card-status', '');
+  lockCard(null);
   $('card-form').querySelector('[name="front"]').focus();
 }
 
 function closeCardForm() {
+  cardJob = null;
+  document.body.classList.remove('carding');
   $('card-form').hidden = true;
   $('card-suggestion').hidden = true;
-  $('newcard').hidden = false;
-  if (beforeCard) {
-    $('search-form').hidden = beforeCard.form;
-    $('result').hidden = beforeCard.result;
-    $('newsearch').hidden = beforeCard.newsearch;
-  }
-  beforeCard = null;
+  lockCard(null);
 }
 
-function saveCustomCard(card, review, statusId) {
-  return send('createCustomCard', {card, review}).then(() => {
+// El borrador: cerrar el popup (basta un clic en la página, para copiar algo) no borra lo escrito. En
+// storage.session, como la última búsqueda. Lo olvidan Cancelar, cerrar sesión y guardar la carta
+// (createCustomCard, en el service worker: el popup puede haberse cerrado antes de que conteste).
+function rememberDraft() {
+  chrome.storage.session.set({cardDraft: {...readCard($('card-form')), review: $('card-review').checked}});
+}
+
+function restoreDraft() {
+  chrome.storage.session.get('cardDraft').then(({cardDraft: draft}) => {
+    if (draft && CARD_FIELDS.some(([name]) => draft[name])) openCardForm(draft);
+  });
+}
+
+function saveCustomCard(job, card, review, statusId) {
+  lockCard('save');
+  return send('createCustomCard', {card, review, languageRoleId: job.languageRoleId}).then(() => {
+    if (cardJob !== job) return;
     // como en la app: vuelve al formulario vacío, listo para otra
-    $('card-suggestion').hidden = true;
-    $('card-form').hidden = false;
-    fillCardFields($('card-form'));
+    openCardForm();
     // si la IA falló, la carta entró sin revisar: se dice (como CustomCardsController#notice_key)
     const failed = review && review.meta && review.meta.error;
     const key = !review || !review.ok ? 'customCardAdded' : failed ? 'customCardAddedUnreviewed' : 'customCardAddedReviewed';
     status('card-status', t(key, [card.front, card.back]), 'ok');
-  }).catch((error) => status(statusId, error.message, 'error'));
+  }).catch((error) => {
+    if (cardJob !== job) return;
+    // el formulario queda libre; la sugerencia sigue esperando, con el mismo idioma
+    const choosing = statusId === 'suggestion-status';
+    if (!choosing) cardJob = null;
+    lockCard(choosing ? 'choose' : null);
+    status(statusId, error.message, 'error');
+  });
 }
 
-function showSuggestion(card, result) {
+function showSuggestion(job, card, result) {
   $('card-form').hidden = true;
   $('card-suggestion').hidden = false;
   $('card-reason').textContent = result.reason || '';
   status('suggestion-status', '');
   // draft: tu carta antes de la revisión, para la historia de la carta (el servidor añade first_saved)
   const revision = {ok: false, reason: result.reason, suggested: result.card, meta: result.meta, draft: card};
+  let saving = false;
   document.querySelectorAll('.card-choice').forEach((form) => {
     const chosen = form.dataset.chosen;
     fillCardFields(form, chosen === 'coco' ? result.card : card);
     form.onsubmit = (event) => {
       event.preventDefault();
+      if (saving || cardJob !== job) return;
       const picked = readCard(form);
       if (!picked.front || !picked.back) return status('suggestion-status', t('customCardBlank'), 'error');
-      saveCustomCard(picked, {...revision, chosen}, 'suggestion-status');
+      saving = true;
+      saveCustomCard(job, picked, {...revision, chosen}, 'suggestion-status').finally(() => (saving = false));
     };
   });
+  lockCard('choose');
 }
 
-$('newcard').addEventListener('click', openCardForm);
-$('card-cancel').addEventListener('click', closeCardForm);
+$('newcard').addEventListener('click', () => openCardForm());
+document.querySelectorAll('.card-cancel').forEach((button) => button.addEventListener('click', () => {
+  chrome.storage.session.remove('cardDraft');
+  closeCardForm();
+}));
+$('card-form').addEventListener('input', rememberDraft);
 
 $('card-form').addEventListener('submit', (event) => {
   event.preventDefault();
+  if (cardJob) return;
   const card = readCard($('card-form'));
   if (!card.front || !card.back) return status('card-status', t('customCardBlank'), 'error');
 
-  $('card-save').disabled = true;
-  const done = () => ($('card-save').disabled = false);
-  if (!$('card-review').checked) return saveCustomCard(card, null, 'card-status').finally(done);
+  const job = (cardJob = {languageRoleId: captureRole});
+  status('card-status', '');
+  if (!$('card-review').checked) return saveCustomCard(job, card, null, 'card-status');
 
+  lockCard('review');
   status('card-status', t('customCardReviewing'));
-  send('reviewCard', {card})
-    .then((result) => (result.ok ? saveCustomCard(card, {ok: true, meta: result.meta, draft: card}, 'card-status') : showSuggestion(card, result)))
-    .catch((error) => status('card-status', error.message, 'error'))
-    .finally(done);
+  send('reviewCard', {card, languageRoleId: job.languageRoleId})
+    .then((result) => {
+      if (cardJob !== job) return;
+      if (!result.ok) return showSuggestion(job, card, result);
+      return saveCustomCard(job, card, {ok: true, meta: result.meta, draft: card}, 'card-status');
+    })
+    .catch((error) => {
+      if (cardJob !== job) return;
+      cardJob = null;
+      lockCard(null);
+      status('card-status', error.message, 'error');
+    });
 });
 
 // --- servidores ---

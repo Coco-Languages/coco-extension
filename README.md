@@ -53,7 +53,7 @@ y recarga la pestaña donde estés probando.
 | ¿No es este sentido? | `POST /api/v1/captured_terms/:id/other_sense?response_id=` (la respuesta que se ve; solo la app nueva, `Coco-Languages/coco`) |
 | Al mazo | `GET /api/v1/captured_terms/:id/flashcard_candidates?response_id=` (la respuesta que se ve) + `POST /api/v1/flashcards` (con el `response_id` de la candidata: la carta guarda la oración de esa búsqueda) |
 | Editar / borrar la carta recién creada | `PUT /api/v1/flashcards/:id` (front, back) · `DELETE /api/v1/flashcards/:id` |
-| Carta propia (el "+" del popup) | `POST /api/v1/flashcards/review` (revisión opcional de Coco) + `POST /api/v1/flashcards` con `card_type: custom` y `extra` {hint, note, review} |
+| Carta propia (el "+" del popup) | `POST /api/v1/flashcards/review` (revisión opcional de Coco) + `POST /api/v1/flashcards` con `card_type: custom` y `extra` {hint, note, review}. Los dos con el idioma que se veía al enviarla. El borrador vive en `storage.session` (`cardDraft`) hasta guardar, cancelar o cerrar sesión |
 | ¿Algo raro? | `POST /api/v1/reports` (`captured_term_id`, `response_id` de la respuesta que se ve, `note`; guarda un `Report`, se revisa en `/admin/busquedas` de `coco`) |
 | Login | `POST /login` (el JWT vuelve en el header `authorization`) |
 | Idiomas | `GET /api/v1/my_languages` |
