@@ -388,6 +388,14 @@
   "yourSentence": {
     "message": "Your sentence:"
   },
+  "sentenceFixed": {
+    "message": "Fixed: $changes$",
+    "placeholders": {
+      "changes": {
+        "content": "$1"
+      }
+    }
+  },
   "onlySense": {
     "message": "We found no other meaning of this word that fits this sentence."
   },
