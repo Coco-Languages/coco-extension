@@ -258,8 +258,12 @@ function renderResultInto(body, data, {searchedWord, noContext, yourSentence, on
 
   // Tu oración, con la búsqueda: es lo que escribiste tú (puede tener errores), no parte de la entrada.
   // Espejo de app/views/terms/_your_sentence.html.erb en Coco-Languages/coco (Michael, 2026-11-06 y 09).
+  // En «¿cómo digo?», las erratas que se corrigieron para la carta, debajo: «Corregido: their → there»
+  // (sentence_fix del servidor; Michael, 2026-12-29). Un servidor viejo no lo manda.
+  const changes = ((data.sentence_fix || {}).changes || []).map((c) => `${c.from} → ${c.to}`).join(', ');
+  const fixLine = changes ? `<span class="coco-sentence-fix">${escapeHtml(t('sentenceFixed', [changes]))}</span>` : '';
   const sentenceLine = yourSentence
-    ? `<div class="coco-your-sentence"><span class="coco-your-sentence-label">${escapeHtml(t('yourSentence'))}</span> “${escapeHtml(yourSentence)}”${speakButton(yourSentence, native ? (data.language_codes || {}).native : speakLang)}${pair}</div>`
+    ? `<div class="coco-your-sentence"><span class="coco-your-sentence-label">${escapeHtml(t('yourSentence'))}</span> “${escapeHtml(yourSentence)}”${speakButton(yourSentence, native ? (data.language_codes || {}).native : speakLang)}${fixLine}${pair}</div>`
     : '';
   // Idioma de lectura por defecto: el meta, en la definición y en "¿cómo digo?"; la otra pestaña es
   // "Bilingüe", sin pestaña de solo tu idioma (Michael y Paco, 2026-12-17). Igual que terms/show en la app.
@@ -874,6 +878,7 @@ const CSS = `
 .coco-here-text { color: #c9d1db; }
 .coco-here-translation { font-weight: 600; font-size: 16px; line-height: 1.3; }
 .coco-sentence-pair { display: block; margin-top: 2px; font-style: normal; }
+.coco-sentence-fix { display: block; margin-top: 2px; font-style: normal; font-size: 12px; }
 .coco-sentence-pair .coco-here-text, .coco-sentence-pair .coco-here-translation { display: inline; font-size: inherit; }
 .coco-sentence-pair .coco-here-translation { color: #e6e9ee; }
 @keyframes coco-pulse { 50% { opacity: 0.4; } }

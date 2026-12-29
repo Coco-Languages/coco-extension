@@ -388,6 +388,14 @@
   "yourSentence": {
     "message": "Ta phrase :"
   },
+  "sentenceFixed": {
+    "message": "Corrigé : $changes$",
+    "placeholders": {
+      "changes": {
+        "content": "$1"
+      }
+    }
+  },
   "onlySense": {
     "message": "Nous n'avons trouvé aucun autre sens de ce mot qui convienne à cette phrase."
   },
